@@ -1,4 +1,4 @@
-# NETVORO 网络诊疗台
+# NETVORO
 
 面向 Windows 桌面端与 Android 手机端的网络诊断工具，基于 Tauri 2 + React 19 + Rust 构建。前端资源在生产构建中内嵌进可执行文件，不依赖本地 HTTP 端口或远程网页。
 
