@@ -2,7 +2,7 @@
   <img src="public/app-icon.png" width="96" alt="NETVORO logo" />
 </p>
 
-<h1 align="center">NETVORO 网络诊疗台</h1>
+<h1 align="center">NETVORO 网络诊断+WIFI热力图工具</h1>
 
 <p align="center">
   <strong>跨平台网络诊断工具箱 —— 一套代码同时覆盖 Windows 桌面端与 Android 手机端</strong><br/>
