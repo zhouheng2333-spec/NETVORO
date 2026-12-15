@@ -2,11 +2,11 @@
   <img src="public/app-icon.png" width="96" alt="NETVORO logo" />
 </p>
 
-<h1 align="center">NETVORO 网络诊断+WIFI热力图工具</h1>
+<h1 align="center">NETVORO — Network Diagnostics &amp; Wi-Fi Heatmap</h1>
 
 <p align="center">
-  <strong>跨平台网络诊断工具箱 —— 一套代码同时覆盖 Windows 桌面端与 Android 手机端</strong><br/>
-  测速 · 断网诊断 · DNS 优选 · 局域网扫描 · NAT 检测 · 链路实测 · Wi-Fi 热力图 · 工具箱
+  <strong>A cross-platform network troubleshooting toolkit — one codebase for Windows desktop and Android</strong><br/>
+  Speed test · Outage diagnosis · DNS benchmark · LAN scan · NAT detection · Link test · Wi-Fi heatmap · Toolbox
 </p>
 
 <p align="center">
@@ -18,206 +18,211 @@
 </p>
 
 <p align="center">
-  <a href="#下载与安装">下载</a> ·
-  <a href="#功能概览">功能</a> ·
-  <a href="#界面截图">截图</a> ·
-  <a href="#架构与原理">原理</a> ·
-  <a href="#快速开始">开发</a>
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="#download">Download</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#getting-started">Development</a>
 </p>
 
 ---
 
-**NETVORO** 是一款基于 **Tauri 2 + React 19 + Rust** 的开源网络诊断工具：把日常排障最常用的 ping / tracert / nslookup / telnet / arp / route / netstat 等能力整合成一套现代界面，并加入两台设备互测真实带宽的「链路实测」与户型图级别的「Wi-Fi 热力图」。前端资源在生产构建中内嵌进可执行文件，通过 Tauri 自定义协议加载，**不依赖本地 HTTP 端口或远程网页**。
+**NETVORO** is an open-source network diagnostics tool built with **Tauri 2 + React 19 + Rust**. It wraps the everyday troubleshooting commands — ping, tracert, nslookup, telnet, arp, route, netstat — into one modern UI, and adds a real-bandwidth **link test** between two devices plus a floor-plan level **Wi-Fi heatmap**. In production builds the frontend assets are embedded into the executable and served through Tauri's custom protocol, so the app **does not depend on a local HTTP port or any remote web page**.
 
 > [!NOTE]
-> 本项目为个人/社区开源工具，**不是**任何第三方服务的官方客户端。测速与连通性检测会访问公开测速节点、公共 DNS 与常见站点，请勿高频滥用。
+> This is a personal / community open-source project and is **not** an official client of any third-party service. Speed tests and connectivity checks contact public test nodes, public DNS resolvers and popular websites — please do not hammer them.
 
-## 下载与安装
+## Download
 
-前往 [Releases](https://github.com/zhouheng2333-spec/NETVORO/releases) 下载最新版本（当前 `v0.1.1`）：
+Grab the latest build from [Releases](https://github.com/zhouheng2333-spec/NETVORO/releases) (current `v0.1.1`):
 
-| 产物 | 文件 | 适用环境 |
+| Artifact | File | Requirements |
 |------|------|----------|
-| Windows 便携版 | [`NETVORO.exe`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO.exe) | 免安装，双击运行；Windows 10/11 x64，需系统 WebView2 |
-| Windows 安装包 | [`NETVORO-Windows-x64-setup.exe`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO-Windows-x64-setup.exe) | NSIS 安装包，缺失 WebView2 时自动引导安装 |
-| Android 版 | [`NETVORO-Android-arm64.apk`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO-Android-arm64.apk) | Android 7.0+，arm64-v8a；调试证书签名，适合侧载测试 |
+| Windows portable | [`NETVORO.exe`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO.exe) | No install, just run; Windows 10/11 x64 with WebView2 |
+| Windows installer | [`NETVORO-Windows-x64-setup.exe`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO-Windows-x64-setup.exe) | NSIS installer, bootstraps WebView2 when missing |
+| Android | [`NETVORO-Android-arm64.apk`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO-Android-arm64.apk) | Android 7.0+, arm64-v8a; debug-signed, intended for sideloading |
 
-**系统兼容性**
+**Platform support**
 
-| 系统 | 支持 | 说明 |
+| Platform | Supported | Notes |
 |------|:----:|------|
-| Windows 10 / 11（64 位） | ✅ | UI 由系统 Microsoft Edge WebView2 渲染 |
-| Windows 7 SP1 / 8.1 | ❌ | 微软已停止 WebView2 对该组合的支持，运行时无法更新 |
-| Windows Vista / XP、32 位 Windows | ❌ | 无 WebView2，且当前仅提供 x64 构建 |
-| Android 7.0+（arm64-v8a） | ✅ | 运行时权限：定位 / 附近 Wi-Fi 设备（用于读取 SSID 与 RSSI） |
+| Windows 10 / 11 (64-bit) | ✅ | UI rendered by Microsoft Edge WebView2 |
+| Windows 7 SP1 / 8.1 | ❌ | Microsoft ended WebView2 support for this combination |
+| Windows Vista / XP, 32-bit Windows | ❌ | No WebView2, and only x64 builds are provided |
+| Android 7.0+ (arm64-v8a) | ✅ | Runtime permissions: location / nearby Wi-Fi devices (for SSID and RSSI) |
 
-## 功能概览
+## Features
 
-**桌面端与手机端共有**
+**Desktop and mobile**
 
-- **网络测速**：下载 / 上传 / 延迟与抖动 / 归属地；按延迟自动优选节点，实时吞吐曲线与峰值、平均统计；延迟按 TCP 握手到节点测量。
-- **连通性**：分组探测国内外常用站点与服务（百度、腾讯、淘宝、哔哩哔哩、GitHub、Cloudflare、Google 等），给出每组可达数、平均延迟与评级（优 / 良 / 一般 / 较差）。
-- **NAT 检测**：按 RFC 5780 分别测量映射行为（Test I/II/III，用 `OTHER-ADDRESS` 备用地址）与过滤行为（CHANGE-REQUEST），再组合判定 NAT 类型（全锥形 / 地址受限 / 端口受限 / 对称 / 阻断），给出映射一致性、置信度、CGNAT 判断与可执行建议。
-- **链路实测**：两台设备在同一局域网通过 6 位连接码互相发现（UDP 广播），用自有协议 `netvoro-tcp/2` 互测真实上传 / 下载带宽、RTT 与抖动，可取消、可改端口，支持高级模式直接填 IP + 端口。
-- **Wi-Fi 热力图**：导入户型图 → 两点标定比例 → 走动采点（SSID / BSSID / RSSI dBm）→ IDW 插值热力覆盖；可联动链路实测为每个点位记录真实上下行带宽，点位旁直接标注上下行数值；工程自动保存；导出原始分辨率 PNG（Windows 保存至 `图片\NETVORO`，Android 保存至相册 `Pictures/NETVORO`）。
-- **设置**：界面语言（跟随系统 / 简体中文 / English，默认跟随系统）、界面主题（深色 / 钢琴白）、刷新频率、测速上下行时长、DNS 候选与测试轮数。
+- **Speed test**: download / upload / latency / jitter / ISP & region; latency-based node selection, live throughput chart with peak and average; latency measured via TCP handshake to the node.
+- **Connectivity**: grouped probes of popular domestic and international sites (Baidu, Tencent, Taobao, Bilibili, GitHub, Cloudflare, Google, …) with per-group reachability, average latency and a rating.
+- **NAT detection**: follows RFC 5780 and measures mapping behavior (tests I/II/III using the `OTHER-ADDRESS` alternate endpoint) and filtering behavior (CHANGE-REQUEST) separately, then derives the NAT type (full cone / address restricted / port restricted / symmetric / blocked) together with mapping consistency, confidence, CGNAT detection and actionable advice.
+- **Link test**: two devices on the same LAN discover each other with a 6-digit code (UDP broadcast) and measure real upload / download bandwidth, RTT and jitter over the `netvoro-tcp/2` protocol. Cancellable, port configurable, with an advanced mode for manual IP + port.
+- **Wi-Fi heatmap**: import a floor plan → calibrate scale with two points → walk around and sample (SSID / BSSID / RSSI dBm) → IDW-interpolated coverage overlay. Optionally linked to the link test, which records real upload / download bandwidth per point and prints it right next to each point. Projects autosave, and the map exports as a full-resolution PNG (`Pictures\NETVORO` on Windows, `Pictures/NETVORO` in the Android gallery).
+- **Settings**: UI language (follow system / 简体中文 / English, system default), theme (dark / Piano White), sampling interval, speed-test durations, DNS candidates and rounds.
 
-**仅 Windows 桌面端**
+**Windows desktop only**
 
-- **网络总览**：网卡、IPv4 / 掩码 / 网关 / DNS、协商速率、Wi-Fi 信号（dBm）、承载流量与链路变化事件，每秒采样。
-- **断网诊断**：12 层自动体检（物理链路 → 回环 → IP → DHCP → 网关 → 默认路由 → ARP → DNS 配置 → DNS 解析 → 上游连通 → 路由跟踪 → 异常连接），输出根因、证据链与一键修复建议。
-- **DNS 优选**：对多个公共 DNS 并行多轮基准测试，按延迟 / 抖动 / 丢包加权评分排序，一键写入系统 DNS 并回读校验，可恢复修改前配置、刷新 DNS 缓存。
-- **局域网扫描**：枚举同网段存活主机（IP、MAC、厂商、主机名、RTT、网关 / 本机标记），推测 AP 客户端隔离；大网段自动裁剪扫描范围。
-- **工具箱**：持续长 Ping（带实时样本流）、路由跟踪、端口检测、DNS 查询、ARP 表与冲突检测 / 清缓存、路由表、网络连接（netstat）按状态 / 端口过滤与结束进程、刷新 DNS 缓存。
-- **管理员能力**：写入 / 恢复系统 DNS、IP 续租、清空 ARP 缓存，普通权限时给出提权引导。
+- **Overview**: adapters, IPv4 / mask / gateway / DNS, link speed, Wi-Fi signal (dBm), traffic counters and link change events, sampled every second.
+- **Outage diagnosis**: 12-layer automatic check (physical link → loopback → IP → DHCP → gateway → default route → ARP → DNS config → DNS resolution → upstream reachability → traceroute → abnormal connections) producing a root cause, an evidence chain and one-click fixes.
+- **DNS benchmark**: parallel multi-round benchmarks of public resolvers, weighted by latency / jitter / loss, one-click apply to the system with read-back verification, restore of the previous configuration and cache flushing.
+- **LAN scan**: enumerate live hosts in the subnet (IP, MAC, vendor, hostname, RTT, gateway / self markers) and infer AP client isolation; large subnets are trimmed automatically.
+- **Toolbox**: continuous long ping with a live sample stream, traceroute, port check, DNS lookup, ARP table with conflict detection and cache flush, routing table, netstat connections filtered by state / port with process termination, DNS cache flush.
+- **Elevated actions**: apply / restore system DNS, renew IP, flush ARP cache — with guidance when running without administrator rights.
 
-> 手机端只保留在移动网络上真实可用的页面：**测速、连通性、NAT 检测、链路实测、Wi-Fi 热力图、设置**。无法获取的数据（如 ICMP、MAC、反向 DNS）会留空或降级为 TCP 探测，不伪造结果。
+> Mobile keeps only the pages that genuinely work on a mobile network: **speed test, connectivity, NAT detection, link test, Wi-Fi heatmap, settings**. Data that cannot be obtained (ICMP, MAC, reverse DNS) is left empty or downgraded to TCP probes — results are never fabricated.
 >
-> 界面支持简体中文 / English 双语（默认跟随系统语言），以及深色 / 钢琴白两套主题，可在设置页即时切换。
+> The UI ships in Simplified Chinese and English (system language by default) with dark and Piano White themes, switchable instantly in Settings.
 
-## 界面截图
+## Screenshots
 
-> 以下截图由与生产构建一致的前端界面渲染，数据为演示数据。
+> Screenshots are rendered from the same frontend as the production build, with demo data.
 
-### 桌面端
+### Desktop
 
-**网络总览** — 有线与无线网卡状态、IP / 网关 / DNS、Wi-Fi 信号与链路变化
+**Overview** — wired / wireless adapter state, IP / gateway / DNS, Wi-Fi signal and link events
 
-![网络总览](docs/screenshots/01-overview.png)
+![Overview](docs/screenshots/01-overview.png)
 
-**断网诊断** — 一键分层体检，给出根因、证据与修复建议
+**Outage diagnosis** — layered one-click check with root cause, evidence and fix suggestions
 
-![断网诊断](docs/screenshots/02-diagnose.png)
+![Outage diagnosis](docs/screenshots/02-diagnose.png)
 
-| 连通性检测 | DNS 优选 |
+| Connectivity | DNS benchmark |
 |:---:|:---:|
-| ![连通性](docs/screenshots/03-connectivity.png) | ![DNS 优选](docs/screenshots/04-dns.png) |
+| ![Connectivity](docs/screenshots/03-connectivity.png) | ![DNS benchmark](docs/screenshots/04-dns.png) |
 
-| 局域网扫描 | NAT 检测 |
+| LAN scan | NAT detection |
 |:---:|:---:|
-| ![局域网扫描](docs/screenshots/05-lan.png) | ![NAT 检测](docs/screenshots/06-nat.png) |
+| ![LAN scan](docs/screenshots/05-lan.png) | ![NAT detection](docs/screenshots/06-nat.png) |
 
-**网络测速** — 实时吞吐曲线、节点优选与归属地
+**Speed test** — live throughput chart, node selection and ISP / region
 
-![网络测速](docs/screenshots/07-speed.png)
+![Speed test](docs/screenshots/07-speed.png)
 
-**链路实测** — 本机服务端显示 6 位连接码；对端输入连接码即可互测
+**Link test** — the local server shows a 6-digit code; the peer only needs to type it
 
-| 服务端（显示连接码） | 实测结果 |
+| Server (showing the code) | Measured result |
 |:---:|:---:|
-| ![链路实测服务端](docs/screenshots/08-linktest-server.png) | ![链路实测结果](docs/screenshots/09-linktest-result.png) |
+| ![Link test server](docs/screenshots/08-linktest-server.png) | ![Link test result](docs/screenshots/09-linktest-result.png) |
 
-**Wi-Fi 热力图** — 同一户型图可切换信号强度 / 上传 / 下载带宽图层
+**Wi-Fi heatmap** — switch between signal, upload and download bandwidth layers on the same floor plan
 
-| 信号强度图层 | 下载带宽图层 |
+| Signal layer | Download bandwidth layer |
 |:---:|:---:|
-| ![热力图信号强度](docs/screenshots/10-heatmap-rssi.png) | ![热力图下载带宽](docs/screenshots/11-heatmap-bandwidth.png) |
+| ![Heatmap signal](docs/screenshots/10-heatmap-rssi.png) | ![Heatmap bandwidth](docs/screenshots/11-heatmap-bandwidth.png) |
 
-**工具箱** — 持续长 Ping 与 netstat 连接查看（支持按状态过滤、按 PID 结束进程）
+**Toolbox** — continuous long ping and live netstat view (filter by state, kill by PID)
 
-| 持续长 Ping | 网络连接（netstat） |
+| Long ping | Connections (netstat) |
 |:---:|:---:|
-| ![持续长 Ping](docs/screenshots/12-toolbox-ping.png) | ![netstat](docs/screenshots/13-toolbox-netstat.png) |
+| ![Long ping](docs/screenshots/12-toolbox-ping.png) | ![netstat](docs/screenshots/13-toolbox-netstat.png) |
 
-**设置** — 外观与语言（语言、深色 / 钢琴白主题）、刷新频率、测速时长与 DNS 候选
+**Settings** — appearance & language, sampling interval, speed-test durations, DNS candidates
 
-![设置](docs/screenshots/14-settings.png)
+![Settings](docs/screenshots/14-settings.png)
 
-### 手机端（Android）
+### Android
 
 <p align="center">
-  <img src="docs/screenshots/15-mobile-speed.png" width="300" alt="手机端网络测速" />
+  <img src="docs/screenshots/15-mobile-speed.png" width="300" alt="Android speed test" />
   &nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/16-mobile-heatmap.png" width="300" alt="手机端 Wi-Fi 热力图" />
+  <img src="docs/screenshots/16-mobile-heatmap.png" width="300" alt="Android Wi-Fi heatmap" />
 </p>
 
-## 架构与原理
+## How it works
 
-![NETVORO 系统架构](docs/diagrams/architecture.svg)
+![NETVORO architecture](docs/diagrams/architecture.svg)
 
-**分层说明**
+**Layers**
 
-- **前端**（`src/`）：React 19 + TypeScript，按页面拆分 `views/`，通过 `lib/ipc.ts` 统一封装所有 Tauri 命令与事件；桌面端为侧栏 + 自绘标题栏，手机端为底部导航，共享同一套组件与样式。
-- **IPC 桥**：`src-tauri/src/lib.rs` 在桌面 / 移动两个分支注册 Tauri 命令；耗时任务通过事件（`link://status`、`diagnose://progress`、`speed://progress`、`linktest://progress` 等）流式回传进度，并支持取消标记。
-- **Rust 后端**（`src-tauri/src/`）：`commands.rs` 作为命令层；`net/` 放置全部网络能力（适配器枚举、链路监控、诊断、连接性探测、DNS 基准、局域网扫描、STUN、测速、链路实测、工具箱、Wi-Fi、代理解析）；`sys/` 仅 Windows 编译（DNS 写入、提权）。纯函数与协议解析逻辑带单元测试（`cargo test --lib`，73 项）。
-- **平台层**：Windows 通过 `windows-sys` 调用 IP Helper / WLAN API / 注册表；Android 通过 JNI 调用 Kotlin 桥接 `NetVoroNetwork.kt`（ConnectivityManager / WifiManager / MediaStore）。
+- **Frontend** (`src/`): React 19 + TypeScript, one page per `views/` entry, all Tauri commands and events wrapped in `lib/ipc.ts`. Desktop uses a sidebar with a custom title bar, mobile uses bottom navigation — both share the same components and stylesheet.
+- **IPC bridge**: `src-tauri/src/lib.rs` registers commands for the desktop and mobile branches; long-running tasks stream progress through events (`link://status`, `diagnose://progress`, `speed://progress`, `linktest://progress`, …) with cancel flags.
+- **Rust backend** (`src-tauri/src/`): `commands.rs` is the command layer; `net/` holds all networking (adapter enumeration, link monitoring, diagnosis, connectivity probes, DNS benchmark, LAN scan, STUN, speed test, link test, toolbox, Wi-Fi, proxy resolution); `sys/` compiles on Windows only (DNS writes, elevation). Pure functions and protocol parsers are unit-tested (`cargo test --lib`, 91 tests).
+- **Platform layer**: Windows calls IP Helper / WLAN API / registry through `windows-sys`; Android calls a Kotlin bridge `NetVoroNetwork.kt` (ConnectivityManager / WifiManager / MediaStore) over JNI.
 
-### 链路实测协议（netvoro-tcp/2）
+### Link test protocol (netvoro-tcp/2)
 
-![链路实测原理](docs/diagrams/linktest.svg)
+![Link test protocol](docs/diagrams/linktest.svg)
 
-要点：
+Highlights:
 
-- **发现**：服务端在 UDP `45299` 应答携带连接码的广播查询，返回 `host:port` 与 RTT；也可以直接用高级模式填写 IP 与端口。
-- **延迟**：`NPLINK/2 PING/PONG` 采样 5 次，RTT 取中位数、抖动取相邻样本差绝对值均值。
-- **上传**：客户端发送长度前缀帧 `[len:u32be][payload]…[0]`，服务端回 `DONE <bytes> <elapsed_ms>`；不依赖 TCP 半关闭，可穿过 NAT / 代理 / ADB 隧道。
-- **下载**：服务端按声明时长连续发送，结束后关闭连接；客户端按实际接收字节与耗时计算速率。
-- 双向模式按「先上传、后下载」顺序执行；最大并发连接 4；任意阶段可取消并保留部分结果；与 iperf3 **不兼容**。
+- **Discovery**: the server answers UDP broadcast queries on port `45299` carrying the connection code and replies with `host:port` plus RTT; advanced mode can skip discovery and take a manual IP and port.
+- **Latency**: `NPLINK/2 PING/PONG` sampled 5 times; RTT is the median, jitter the mean absolute difference between consecutive samples.
+- **Upload**: the client streams length-prefixed frames `[len:u32be][payload]…[0]` and the server replies `DONE <bytes> <elapsed_ms>`; no reliance on TCP half-close, so it works across NAT, proxies and ADB tunnels.
+- **Download**: the server streams for the declared duration and closes; the client derives throughput from bytes actually received.
+- Bidirectional mode runs upload then download; up to 4 concurrent connections; every phase is cancellable and keeps partial results; it is **not** compatible with iperf3.
 
-### 断网诊断流程
+### Outage diagnosis flow
 
-![断网诊断流程](docs/diagrams/diagnose-flow.svg)
+![Diagnosis flow](docs/diagrams/diagnose-flow.svg)
 
-每一步返回 `ok / warn / fail / skip` 与耗时，最终汇总为根因判定（`healthy` 或具体故障码）、证据链与可执行修复动作（续租 IP、刷新 DNS、跳转 DNS 优选 / 工具箱、重新诊断）。
+Each step returns `ok / warn / fail / skip` with its duration; results are aggregated into a root cause (`healthy` or a specific fault code), an evidence chain and executable fixes (renew IP, flush DNS, jump to the DNS benchmark or toolbox, re-run the diagnosis).
 
-### Wi-Fi 热力图工作流
+### Heatmap workflow
 
-![Wi-Fi 热力图工作流](docs/diagrams/heatmap-workflow.svg)
+![Heatmap workflow](docs/diagrams/heatmap-workflow.svg)
 
-采用反距离加权插值（IDW，`p = 2.5`，有效半径 3 m）：先在低分辨率离屏画布逐格计算，再放大平滑叠加到户型图上，超出半径的区域留空；信号色阶 `-90 dBm`（红）→ `-45 dBm`（绿），带宽色阶按本次点位区间红 → 黄 → 绿映射。联动链路实测后，每个点位的真实上下行带宽可直接切换到带宽图层查看并导出。
+Inverse distance weighting (IDW, `p = 2.5`, effective radius 3 m): the grid is computed on a low-resolution offscreen canvas, then upscaled and blended over the floor plan, leaving areas beyond the radius empty. The signal ramp goes from `-90 dBm` (red) to `-45 dBm` (green); the bandwidth ramp maps the current point range from red through yellow to green. Once linked to the link test, each point's real upload and download numbers are printed beside the point and included in the exported PNG.
 
-## 快速开始
+## Getting started
 
-**环境要求**：Node.js 20+、npm、Rust 1.77+ 与 Cargo；Android 构建另需 JDK 17、Android SDK（API 36）与 NDK。
+**Requirements**: Node.js 20+, npm, Rust 1.77+ with Cargo; Android builds additionally need JDK 17, Android SDK (API 36) and the NDK.
 
 ```bash
 npm install
 
-npm run app:dev          # 桌面端开发模式
-npm run build            # 仅构建前端（tsc + vite）
-npm run app:build        # 构建 Windows 可执行文件与 NSIS 安装包
-npm run android:build    # 构建 Android arm64 APK（需配置 JAVA_HOME / ANDROID_HOME / NDK_HOME）
+npm run app:dev          # desktop dev mode
+npm run build            # frontend only (tsc + vite)
+npm run app:build        # Windows executable + NSIS installer
+npm run android:build    # Android arm64 APK (needs JAVA_HOME / ANDROID_HOME / NDK_HOME)
 
-cargo test --manifest-path src-tauri/Cargo.toml --lib   # Rust 单元测试
+cargo test --manifest-path src-tauri/Cargo.toml --lib   # Rust unit tests
 ```
 
-**目录结构**
+**Project layout**
 
 ```text
-src/                     React 前端
-  views/                 各功能页面（总览 / 诊断 / 连通性 / DNS / 局域网 / NAT / 测速 / 链路实测 / 热力图 / 工具箱 / 设置）
-  components/            导航栏、标题栏等公共组件
-  lib/                   ipc.ts（Tauri 命令封装）、heatmap.ts（IDW 与导出）、i18n.ts（中英文案）、theme.ts（主题）、settings.ts、platform.ts
-  styles/                app.css（深色 / 钢琴白主题变量与响应式布局）
-src-tauri/               Rust 后端与打包配置
-  src/commands.rs        Tauri 命令层
-  src/net/               网络探测与协议实现
-  src/sys/               Windows 专用：DNS 写入、提权
-  gen/android/           Android 工程与 Kotlin 桥接 NetVoroNetwork.kt
-  tauri.conf.json        窗口与打包配置
-docs/                    README 使用的截图与原理图
-public/                  应用图标
+src/                     React frontend
+  views/                 one page per feature (overview / diagnose / connectivity / dns / lan / nat / speed / linktest / heatmap / toolbox / settings)
+  components/            shared navigation and title bar
+  lib/                   ipc.ts (Tauri wrappers), heatmap.ts (IDW + export), i18n.ts (zh/en copy), theme.ts, settings.ts, platform.ts
+  styles/                app.css (dark / Piano White variables and responsive layout)
+src-tauri/               Rust backend and bundling config
+  src/commands.rs        Tauri command layer
+  src/net/               network probing and protocols
+  src/sys/               Windows-only: DNS writes, elevation
+  gen/android/           Android project and Kotlin bridge NetVoroNetwork.kt
+  tauri.conf.json        window and bundle configuration
+docs/                    screenshots and diagrams used by the READMEs
+public/                  app icon
 ```
 
-## 使用须知
+## Notes
 
 > [!WARNING]
-> **链路实测仅在可信局域网内开启服务端**，使用后请关闭；首次在 Windows 启动服务端时系统防火墙可能弹窗，如被拒绝，对端会连接超时。部分路由器开启 AP 客户端隔离时两端无法互访，属于网络环境限制。
+> **Only run the link-test server on a trusted LAN** and shut it down when done. On first start Windows Firewall may prompt; if the connection is blocked, the peer will time out. Routers with AP client isolation prevent the two devices from reaching each other — that is an environment limitation.
 
 > [!NOTE]
-> 热力图插值结果只用于辅助判断 Wi-Fi 覆盖趋势，不建模墙体材质，也不代表专业勘测结论；采点越密越接近真实覆盖。工程数据保存在本机应用数据目录，不上传云端。
+> Heatmap interpolation only illustrates coverage trends; it does not model wall materials and is not a professional site survey. Denser sampling gives a closer picture. Projects stay in the local app data directory and are never uploaded.
 
-- **测速节点**：自动优选基于 `speedtest.cn` 节点列表，并准备公开镜像与 Cloudflare 作为回退；节点不可用时会在报告中标注降级原因。测速客户端直连，不套用系统代理。
-- **Android 签名**：Release APK 目前使用调试证书签名，仅适合侧载测试；正式分发请替换为你自己的发布证书。
-- **隐私**：应用不收集、不上报任何遥测数据；仅在用户主动操作时发起网络探测。
+- **Speed-test nodes**: selection is based on the `speedtest.cn` node list with public mirrors and Cloudflare as fallbacks; degraded cases are reported explicitly. The speed-test client connects directly and ignores the system proxy.
+- **NAT detection**: probes public STUN servers over raw UDP and never goes through the system HTTP proxy. However, TUN-mode proxies such as Clash or sing-box take over UDP at the routing layer, in which case the result reflects the proxy egress NAT rather than your own network — turn TUN off before re-testing.
+- **Android signing**: release APKs are currently signed with a debug certificate and are meant for sideloading; use your own release keystore for distribution.
+- **Privacy**: no telemetry is collected or uploaded; network probes only run on explicit user actions.
 
-## 反馈与参与
+## Feedback
 
-遇到问题或有功能建议，欢迎在 [Issues](https://github.com/zhouheng2333-spec/NETVORO/issues) 反馈；提交 PR 前请先确认 `npm run build` 与 `cargo test --manifest-path src-tauri/Cargo.toml --lib` 均通过。
+Found a bug or have an idea? Open an [issue](https://github.com/zhouheng2333-spec/NETVORO/issues). Before sending a PR, please make sure `npm run build` and `cargo test --manifest-path src-tauri/Cargo.toml --lib` both pass.
 
 ---
 
 <p align="center">
-  以 <a href="LICENSE">MIT License</a> 开源 · 第三方依赖许可见 <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a><br/>
-  “NETVORO” 仅作为本项目名称使用，与任何其他同名产品或服务无关。
+  Released under the <a href="LICENSE">MIT License</a> · third-party notices in <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a><br/>
+  “NETVORO” is used solely as the name of this project and is unrelated to any product or service sharing the name.
 </p>
