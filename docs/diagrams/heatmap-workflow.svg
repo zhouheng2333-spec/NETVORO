@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+    <linearGradient id="rssiGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#ef4444"/><stop offset="0.25" stop-color="#f97316"/><stop offset="0.5" stop-color="#fbbf24"/><stop offset="0.75" stop-color="#a3e635"/><stop offset="1" stop-color="#22c55e"/>
+    </linearGradient>
+    <linearGradient id="bwGrad" x1="0" x2="1">
+      <stop offset="0" stop-color="#ef4444"/><stop offset="0.5" stop-color="#fbbf24"/><stop offset="1" stop-color="#22c55e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="560" fill="#ffffff"/>
+  <text x="40" y="46" font-size="24" font-weight="700" fill="#0f172a">Wi-Fi 热力图工作流与原理</text>
+  <text x="40" y="70" font-size="13" fill="#64748b">导入户型图 → 标定比例 → 走动采点 → IDW 插值成图 → 联动链路实测叠加真实带宽 → 导出 PNG</text>
+
+  <!-- step cards -->
+  <g>
+    <rect x="40" y="96" width="208" height="212" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <circle cx="70" cy="130" r="15" fill="#0891b2"/><text x="70" y="135" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">1</text>
+    <text x="96" y="136" font-size="14" font-weight="700" fill="#0f172a">导入户型图</text>
+    <g font-size="11.5" fill="#475569">
+      <text x="58" y="170">· 选择户型图 / 房间照片</text>
+      <text x="58" y="192">· 最长边 ≤ 2000 px 降采样</text>
+      <text x="58" y="214">· 记录原始宽高与 data URL</text>
+      <text x="58" y="236">· 可随时重新导入重置</text>
+    </g>
+    <rect x="58" y="258" width="172" height="34" rx="7" fill="#ecfeff" stroke="#a5f3fc"/>
+    <text x="144" y="279" text-anchor="middle" font-size="11" fill="#0e7490">输出：底图 + 尺寸</text>
+  </g>
+  <line x1="252" y1="202" x2="270" y2="202" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="276" y="96" width="208" height="212" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <circle cx="306" cy="130" r="15" fill="#0891b2"/><text x="306" y="135" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">2</text>
+    <text x="332" y="136" font-size="14" font-weight="700" fill="#0f172a">两点标定比例</text>
+    <g font-size="11.5" fill="#475569">
+      <text x="294" y="170">· 点击已知长度的墙：</text>
+      <text x="294" y="192">  第 1 点显示蓝色起点圆点</text>
+      <text x="294" y="214">  第 2 点显示终点 + 虚线</text>
+      <text x="294" y="236">· 输入实际米数 → px/m</text>
+      <text x="294" y="258">· 图上显示 1 m / 5 m 标尺</text>
+    </g>
+    <rect x="294" y="272" width="172" height="26" rx="7" fill="#ecfeff" stroke="#a5f3fc"/>
+    <text x="380" y="290" text-anchor="middle" font-size="11" fill="#0e7490">未标定时按对角线 15% 兜底</text>
+  </g>
+  <line x1="488" y1="202" x2="506" y2="202" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="512" y="96" width="208" height="212" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <circle cx="542" cy="130" r="15" fill="#0891b2"/><text x="542" y="135" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">3</text>
+    <text x="568" y="136" font-size="14" font-weight="700" fill="#0f172a">走动采点</text>
+    <g font-size="11.5" fill="#475569">
+      <text x="530" y="170">· 点击平面图读取当前 Wi-Fi</text>
+      <text x="530" y="192">· 连续 3 次采样取中位数</text>
+      <text x="530" y="214">· 记录 SSID / BSSID / dBm</text>
+      <text x="530" y="236">· 归一化坐标 (x, y) ∈ [0, 1]</text>
+      <text x="530" y="258">· 点选可重采 / 改 dBm / 删除</text>
+    </g>
+    <rect x="530" y="272" width="172" height="26" rx="7" fill="#ecfeff" stroke="#a5f3fc"/>
+    <text x="616" y="290" text-anchor="middle" font-size="11" fill="#0e7490">BSSID 变化提示漫游切换</text>
+  </g>
+  <line x1="724" y1="202" x2="742" y2="202" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="748" y="96" width="208" height="212" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <circle cx="778" cy="130" r="15" fill="#7c3aed"/><text x="778" y="135" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">4</text>
+    <text x="804" y="136" font-size="14" font-weight="700" fill="#0f172a">IDW 插值成图</text>
+    <g font-size="11.5" fill="#475569">
+      <text x="766" y="170">· 反距离加权，幂指数 p = 2.5</text>
+      <text x="766" y="192">· 有效半径 3 m（按标定换算）</text>
+      <text x="766" y="214">· 离屏低分辨率栅格逐格计算</text>
+      <text x="766" y="236">  （220 px 视图 / ≤1000 px 导出）</text>
+      <text x="766" y="258">· 放大绘制 + 平滑 + 半透明叠加</text>
+    </g>
+    <rect x="766" y="272" width="172" height="26" rx="7" fill="#f5f3ff" stroke="#ddd6fe"/>
+    <text x="852" y="290" text-anchor="middle" font-size="11" fill="#6d28d9">超出半径区域留空，不臆造</text>
+  </g>
+  <line x1="960" y1="202" x2="978" y2="202" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="984" y="96" width="176" height="212" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <circle cx="1014" cy="130" r="15" fill="#7c3aed"/><text x="1014" y="135" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">5</text>
+    <text x="1040" y="136" font-size="14" font-weight="700" fill="#0f172a">带宽与导出</text>
+    <g font-size="11.5" fill="#475569">
+      <text x="1002" y="170">· 联动链路实测：每点</text>
+      <text x="1002" y="192">  自动补测上下行 Mbps</text>
+      <text x="1002" y="214">· 图层可切信号 / 上传 /</text>
+      <text x="1002" y="236">  下载 / 关闭</text>
+      <text x="1002" y="258">· 导出原始分辨率 PNG</text>
+    </g>
+    <rect x="1002" y="272" width="140" height="26" rx="7" fill="#f5f3ff" stroke="#ddd6fe"/>
+    <text x="1072" y="290" text-anchor="middle" font-size="11" fill="#6d28d9">标题 / 图例 / 比例尺</text>
+  </g>
+
+  <!-- formula panel -->
+  <rect x="40" y="334" width="560" height="190" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="62" y="362" font-size="14" font-weight="700" fill="#0f172a">IDW 插值公式</text>
+  <text x="62" y="394" font-size="14" fill="#334155">wᵢ = 1 / dᵢ^p　　value(x) = Σ (wᵢ · vᵢ) / Σ wᵢ</text>
+  <text x="62" y="416" font-size="11.5" fill="#64748b">dᵢ 为插值点到第 i 个采样点的距离；p = 2.5；dᵢ &gt; 3 m 的点不参与加权；无有效点则留空</text>
+  <text x="62" y="446" font-size="12" fill="#334155">vᵢ 为 rssi（dBm）或 upload_mbps / download_mbps；视图层只绘制栅格与点位。</text>
+  <text x="62" y="476" font-size="12" fill="#334155">工程自动保存（防抖 1 s）到应用数据目录 heatmap-project.json（≤ 20 MB）。</text>
+  <text x="62" y="500" font-size="11.5" fill="#64748b">插值仅反映已采点位之间的趋势，不建模墙体材质；采点越密越接近真实覆盖。</text>
+
+  <!-- legend panel -->
+  <rect x="620" y="334" width="540" height="190" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="642" y="362" font-size="14" font-weight="700" fill="#0f172a">色阶</text>
+  <text x="642" y="394" font-size="12.5" fill="#334155">信号强度 (dBm)</text>
+  <rect x="800" y="380" width="330" height="16" rx="4" fill="url(#rssiGrad)"/>
+  <text x="800" y="412" font-size="11" fill="#64748b">-90</text>
+  <text x="965" y="412" font-size="11" fill="#64748b" text-anchor="middle">-70</text>
+  <text x="1130" y="412" font-size="11" fill="#64748b" text-anchor="end">-45</text>
+  <text x="642" y="448" font-size="12.5" fill="#334155">上传 / 下载带宽 (Mbps)</text>
+  <rect x="800" y="434" width="330" height="16" rx="4" fill="url(#bwGrad)"/>
+  <text x="800" y="466" font-size="11" fill="#64748b">本次最小值</text>
+  <text x="965" y="466" font-size="11" fill="#64748b" text-anchor="middle">中位值</text>
+  <text x="1130" y="466" font-size="11" fill="#64748b" text-anchor="end">最大值</text>
+  <text x="642" y="496" font-size="11.5" fill="#64748b">信号：绿 ≥ -45 优秀 → 红 ≤ -90 极差；带宽：红 → 黄 → 绿 按本次点位区间映射。</text>
+</svg>

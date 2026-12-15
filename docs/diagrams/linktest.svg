@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <text x="40" y="46" font-size="24" font-weight="700" fill="#0f172a">链路实测原理：netvoro-tcp/2</text>
+  <text x="40" y="70" font-size="13" fill="#64748b">两台设备在同一局域网内互测真实上下行吞吐与延迟，自有协议，不依赖也不兼容 iperf3</text>
+
+  <!-- actors -->
+  <rect x="80" y="92" width="340" height="52" rx="10" fill="#ecfeff" stroke="#67e8f9" stroke-width="1.5"/>
+  <text x="250" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#155e75">测量端 A（客户端）</text>
+  <text x="250" y="132" text-anchor="middle" font-size="11.5" fill="#0e7490">手机 / 电脑 · 输入连接码或 IP:端口</text>
+  <rect x="560" y="92" width="340" height="52" rx="10" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.5"/>
+  <text x="730" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#5b21b6">对端 B（服务端）</text>
+  <text x="730" y="132" text-anchor="middle" font-size="11.5" fill="#6d28d9">监听 0.0.0.0:45201 · 简单模式显示连接码</text>
+  <line x1="250" y1="144" x2="250" y2="576" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <line x1="730" y1="144" x2="730" y2="576" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+  <!-- 1 discovery -->
+  <text x="490" y="176" text-anchor="middle" font-size="12" fill="#0f172a" font-weight="600">① 发现对端</text>
+  <line x1="250" y1="192" x2="724" y2="192" stroke="#0891b2" stroke-width="1.8" stroke-dasharray="7 4" marker-end="url(#arrow)"/>
+  <text x="490" y="186" text-anchor="middle" font-size="11.5" fill="#0e7490">UDP 广播 45299：连接码 key（6 位数字）</text>
+  <line x1="730" y1="214" x2="256" y2="214" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="7 4" marker-end="url(#arrow)"/>
+  <text x="490" y="208" text-anchor="middle" font-size="11.5" fill="#6d28d9">单播应答：host : port + RTT</text>
+
+  <!-- 2 tcp -->
+  <line x1="250" y1="248" x2="724" y2="248" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="490" y="242" text-anchor="middle" font-size="12" fill="#0f172a">② TCP 连接：默认端口 45201（可改 45200–45999）</text>
+
+  <!-- 3 ping -->
+  <line x1="250" y1="284" x2="724" y2="284" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="490" y="278" text-anchor="middle" font-size="12" fill="#0f172a">③ NPLINK/2 PING &lt;nonce&gt;</text>
+  <line x1="730" y1="306" x2="256" y2="306" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="490" y="300" text-anchor="middle" font-size="11.5" fill="#334155">PONG &lt;nonce&gt; × 5 → RTT 取中位数，抖动 = 相邻样本差绝对值均值</text>
+
+  <!-- 4 upload -->
+  <rect x="120" y="324" width="800" height="82" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+  <line x1="250" y1="348" x2="724" y2="348" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="490" y="342" text-anchor="middle" font-size="12" fill="#065f46" font-weight="600">④ NPLINK/2 UPLOAD &lt;duration_ms&gt;　→　OK　→　长度前缀帧流</text>
+  <line x1="250" y1="372" x2="724" y2="372" stroke="#059669" stroke-width="1.8" stroke-dasharray="3 3" marker-end="url(#arrow)"/>
+  <text x="490" y="366" text-anchor="middle" font-size="11.5" fill="#047857">[len:u32be][payload] … [0x00000000]（不依赖 TCP 半关闭，可穿 NAT / 代理 / ADB 隧道）</text>
+  <line x1="730" y1="392" x2="256" y2="392" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="490" y="386" text-anchor="middle" font-size="11.5" fill="#6d28d9">DONE &lt;bytes&gt; &lt;elapsed_ms&gt;</text>
+
+  <!-- 5 download -->
+  <line x1="250" y1="432" x2="724" y2="432" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="490" y="426" text-anchor="middle" font-size="12" fill="#1e40af" font-weight="600">⑤ NPLINK/2 DOWNLOAD &lt;duration_ms&gt;　→　OK</text>
+  <line x1="730" y1="454" x2="256" y2="454" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="490" y="448" text-anchor="middle" font-size="11.5" fill="#1d4ed8">B 持续发送数据直到时长结束并关闭连接；A 按实际接收字节 / 耗时计算速率</text>
+
+  <!-- 6 report -->
+  <rect x="80" y="478" width="820" height="60" rx="10" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5"/>
+  <text x="490" y="502" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">⑥ LinkTestReport → 上传 Mbps · 下载 Mbps · 字节数 · 耗时 · RTT · 抖动 · protocol = netvoro-tcp/2</text>
+  <text x="490" y="524" text-anchor="middle" font-size="11.5" fill="#047857">双向模式按「先上传、后下载」顺序执行（非同时双工）；任意阶段可取消并保留部分结果</text>
+
+  <!-- notes panel -->
+  <rect x="936" y="92" width="228" height="446" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="954" y="118" font-size="13" font-weight="700" fill="#0f172a">关键参数</text>
+  <g font-size="11.5" fill="#475569">
+    <text x="954" y="144">· 默认端口 45201</text>
+    <text x="954" y="166">· 发现端口 UDP 45299</text>
+    <text x="954" y="188">· 协议标识 netvoro-tcp/2</text>
+    <text x="954" y="210">· 时长夹紧 1–60 s</text>
+    <text x="954" y="232">· 最大并发连接 4</text>
+    <text x="954" y="254">· 发送缓冲 128 KiB 循环复用</text>
+    <text x="954" y="276">· 进度事件间隔 200 ms</text>
+    <text x="954" y="298">· PING 采样 5 次</text>
+    <text x="954" y="320">· 连接 / 控制 / 响应超时</text>
+    <text x="954" y="336">  3 s / 3 s / 5 s</text>
+  </g>
+  <text x="954" y="370" font-size="13" font-weight="700" fill="#0f172a">错误与约束</text>
+  <g font-size="11.5" fill="#475569">
+    <text x="954" y="394">· 并发超限回 ERR busy</text>
+    <text x="954" y="416">· 非法报文回 ERR &lt;reason&gt;</text>
+    <text x="954" y="438">· 端口占用返回 LINKTEST_BIND</text>
+    <text x="954" y="460">· 仅限可信局域网使用</text>
+    <text x="954" y="482">· 与 iperf3 不兼容</text>
+    <text x="954" y="504">· 测速期间数值为实时进度</text>
+    <text x="954" y="526">  事件 linktest://progress</text>
+  </g>
+</svg>

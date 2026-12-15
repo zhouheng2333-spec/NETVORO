@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 770" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="770" fill="#ffffff"/>
+  <text x="40" y="48" font-size="24" font-weight="700" fill="#0f172a">NETVORO 系统架构</text>
+  <text x="40" y="74" font-size="13" fill="#64748b">Tauri 2 + React 19 + Rust：一套代码同时产出 Windows 桌面端与 Android 手机端</text>
+
+  <!-- Layer 1: frontend -->
+  <rect x="40" y="96" width="1120" height="116" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="62" y="128" font-size="15" font-weight="700" fill="#0f172a">① 前端界面</text>
+  <text x="62" y="148" font-size="11.5" fill="#64748b">React 19 + TypeScript</text>
+  <text x="62" y="164" font-size="11.5" fill="#64748b">src/views · src/lib/ipc.ts</text>
+  <g font-size="12" fill="#0e7490" text-anchor="middle">
+    <rect x="232" y="110" width="138" height="30" rx="8" fill="#ecfeff" stroke="#a5f3fc"/><text x="301" y="130">网络总览 / 诊断</text>
+    <rect x="380" y="110" width="138" height="30" rx="8" fill="#ecfeff" stroke="#a5f3fc"/><text x="449" y="130">连通性 / DNS</text>
+    <rect x="528" y="110" width="138" height="30" rx="8" fill="#ecfeff" stroke="#a5f3fc"/><text x="597" y="130">局域网 / NAT</text>
+    <rect x="676" y="110" width="138" height="30" rx="8" fill="#ecfeff" stroke="#a5f3fc"/><text x="745" y="130">网络测速</text>
+    <rect x="824" y="110" width="138" height="30" rx="8" fill="#ecfeff" stroke="#a5f3fc"/><text x="893" y="130">链路实测</text>
+    <rect x="972" y="110" width="160" height="30" rx="8" fill="#ecfeff" stroke="#a5f3fc"/><text x="1052" y="130">Wi-Fi 热力图</text>
+    <rect x="232" y="152" width="138" height="30" rx="8" fill="#ecfeff" stroke="#a5f3fc"/><text x="301" y="172">工具箱</text>
+    <rect x="380" y="152" width="138" height="30" rx="8" fill="#ecfeff" stroke="#a5f3fc"/><text x="449" y="172">设置</text>
+  </g>
+  <text x="540" y="172" font-size="11.5" fill="#64748b">桌面：侧栏 + 自绘标题栏　·　手机：底部导航（仅保留移动可用页）</text>
+
+  <!-- arrow 1 -->
+  <line x1="600" y1="212" x2="600" y2="242" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="614" y="232" font-size="11.5" fill="#475569">invoke 请求 / 事件推送（进度流）</text>
+
+  <!-- Layer 2: IPC -->
+  <rect x="40" y="246" width="1120" height="62" rx="12" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="62" y="272" font-size="15" font-weight="700" fill="#0f172a">② Tauri 2 IPC 桥</text>
+  <text x="62" y="291" font-size="11.5" fill="#475569">commands.rs 注册的命令契约 + capabilities 权限白名单</text>
+  <text x="470" y="272" font-size="12" fill="#1e40af">invoke(cmd, args) → JSON　·　event：link / diagnose / speed / linktest / toolbox 进度</text>
+  <text x="470" y="291" font-size="12" fill="#1e40af">前端资源内嵌进 exe / APK，通过自定义协议加载 —— 不启动本地 HTTP 端口</text>
+
+  <line x1="600" y1="308" x2="600" y2="338" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Layer 3: Rust -->
+  <rect x="40" y="342" width="1120" height="166" rx="14" fill="#faf5ff" stroke="#ddd6fe" stroke-width="1.5"/>
+  <text x="62" y="372" font-size="15" font-weight="700" fill="#0f172a">③ Rust 后端</text>
+  <text x="62" y="390" font-size="11.5" fill="#64748b">src-tauri/src</text>
+  <g fill="#5b21b6" font-size="12" text-anchor="middle">
+    <rect x="232" y="356" width="320" height="30" rx="8" fill="#f3e8ff" stroke="#d8b4fe"/>
+    <text x="392" y="376">commands.rs · Tauri 命令层与参数校验</text>
+    <rect x="564" y="356" width="572" height="30" rx="8" fill="#f3e8ff" stroke="#d8b4fe"/>
+    <text x="850" y="376">AppState：取消标记 · 链路监控 · 链路实测服务端句柄</text>
+  </g>
+  <rect x="232" y="398" width="904" height="30" rx="8" fill="#f5f3ff" stroke="#e9d5ff"/>
+  <text x="244" y="418" font-size="12" fill="#6d28d9">net/  adapter · monitor · diagnose · connectivity · dns · lanscan · stun · speed · linktest · toolbox · wifi · probe · proxy</text>
+  <rect x="232" y="440" width="400" height="30" rx="8" fill="#f5f3ff" stroke="#e9d5ff"/>
+  <text x="244" y="460" font-size="12" fill="#6d28d9">sys/（仅 Windows） dns_apply · privilege</text>
+  <text x="650" y="460" font-size="11.5" fill="#64748b">纯函数与解析逻辑带单元测试（cargo test --lib）</text>
+  <text x="232" y="492" font-size="11.5" fill="#64748b">核心能力：分层诊断 · DNS 基准评分 · LAN 扫描（ICMP + ARP）· STUN NAT 判定 · 测速 · netvoro-tcp/2 协议 · IDW 栅格渲染（前端）</text>
+
+  <!-- arrows to platforms -->
+  <line x1="300" y1="508" x2="300" y2="540" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="312" y="530" font-size="11.5" fill="#475569">windows-sys</text>
+  <line x1="888" y1="508" x2="888" y2="540" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="900" y="530" font-size="11.5" fill="#475569">JNI（ClassLoader 加载应用类）</text>
+
+  <!-- Layer 4: platform -->
+  <rect x="40" y="544" width="546" height="122" rx="14" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+  <text x="62" y="572" font-size="14" font-weight="700" fill="#14532d">Windows 10 / 11 x64</text>
+  <text x="62" y="596" font-size="12" fill="#166534">界面渲染：Microsoft Edge WebView2（系统提供，不随包分发）</text>
+  <text x="62" y="618" font-size="12" fill="#166534">系统接口：IP Helper · WLAN API（RSSI dBm）· 注册表 · DWM</text>
+  <text x="62" y="640" font-size="12" fill="#166534">管理员权限：写入 / 恢复系统 DNS · IP 续租 · ARP 清缓存</text>
+
+  <rect x="614" y="544" width="546" height="122" rx="14" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.5"/>
+  <text x="636" y="572" font-size="14" font-weight="700" fill="#7c2d12">Android 7.0+（arm64-v8a）</text>
+  <text x="636" y="596" font-size="12" fill="#9a3412">界面渲染：系统 WebView</text>
+  <text x="636" y="618" font-size="12" fill="#9a3412">系统接口：JNI → NetVoroNetwork.kt（ConnectivityManager / WifiManager）</text>
+  <text x="636" y="640" font-size="12" fill="#9a3412">导出：MediaStore 写入相册 Pictures/NETVORO</text>
+
+  <!-- bottom external -->
+  <rect x="40" y="690" width="1120" height="54" rx="12" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="62" y="712" font-size="12.5" font-weight="600" fill="#0f172a">网络交互（reqwest + rustls / 原始套接字 / 系统命令）</text>
+  <text x="62" y="732" font-size="12" fill="#475569">局域网对端设备：UDP 45299 发现 + TCP 45200–45999 实测　·　公共 DNS　·　STUN 服务器　·　测速节点与镜像　·　连通性目标站点</text>
+</svg>
