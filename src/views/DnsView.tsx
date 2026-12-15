@@ -12,6 +12,7 @@ import {
   type DnsSnapshot,
   type AppError,
 } from '../lib/ipc'
+import { t, tb } from '../lib/i18n'
 
 interface Props {
   snapshot: DnsSnapshot | null
@@ -104,12 +105,12 @@ function barWidth(ms: number, maxAvg: number): number {
 }
 
 function reasonFor(row: DnsScore): string {
-  const parts = [`平均 ${row.avg_ms.toFixed(1)} ms`]
-  if (row.jitter_ms < 6) parts.push('抖动极小')
-  else if (row.jitter_ms < 16) parts.push('抖动稳定')
-  else parts.push('抖动偏大')
-  if (row.loss === 0) parts.push('零丢包')
-  else parts.push(`丢包 ${row.loss.toFixed(0)}%`)
+  const parts = [t('平均 {0} ms', row.avg_ms.toFixed(1))]
+  if (row.jitter_ms < 6) parts.push(t('抖动极小'))
+  else if (row.jitter_ms < 16) parts.push(t('抖动稳定'))
+  else parts.push(t('抖动偏大'))
+  if (row.loss === 0) parts.push(t('零丢包'))
+  else parts.push(t('丢包 {0}%', row.loss.toFixed(0)))
   return parts.join(' · ')
 }
 
@@ -193,9 +194,12 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
   }, [pickerOpen])
 
   const candidateCount = settings.dnsCandidates.length
-  const planText = `${candidateCount} 个解析器 × 5 域名 × ${settings.dnsRounds} 轮 = ${
-    candidateCount * 5 * settings.dnsRounds
-  } 次查询`
+  const planText = t(
+    '{0} 个解析器 × 5 域名 × {1} 轮 = {2} 次查询',
+    candidateCount,
+    settings.dnsRounds,
+    candidateCount * 5 * settings.dnsRounds,
+  )
 
   useEffect(() => {
     let dispose: (() => void) | undefined
@@ -240,7 +244,7 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
     try {
       await api.relaunchElevated()
       setPrompt(null)
-      setNotice({ kind: 'ok', title: '正在以管理员身份重启，请稍候…', text: '重启后需重新选择并应用 DNS' })
+      setNotice({ kind: 'ok', title: t('正在以管理员身份重启，请稍候…'), text: t('重启后需重新选择并应用 DNS') })
     } catch (e) {
       setElevateError(toAppError(e))
       setElevating(false)
@@ -295,7 +299,7 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
   const apply = useCallback(
     async (ip: string) => {
       if (!activeAdapter) {
-        setActionError({ code: 'NO_ADAPTER', message: '未找到活动网卡，请确认已连接以太网或 Wi-Fi' })
+        setActionError({ code: 'NO_ADAPTER', message: t('未找到活动网卡，请确认已连接以太网或 Wi-Fi') })
         return
       }
       if (isAdmin !== true) {
@@ -313,8 +317,8 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
         const result = await api.applyDns(activeAdapter.id, servers)
         setNotice({
           kind: 'ok',
-          title: 'DNS 已生效',
-          text: `${result.adapter_name} → ${result.applied.join(' / ')}（已回读校验）`,
+          title: t('DNS 已生效'),
+          text: t('{0} → {1}（已回读校验）', result.adapter_name, result.applied.join(' / ')),
         })
         onRefresh()
       } catch (e) {
@@ -340,8 +344,10 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
       const result = await api.restoreDns(activeAdapter.id)
       setNotice({
         kind: 'ok',
-        title: '已恢复修改前配置',
-        text: result.actual.length ? `当前 DNS：${result.actual.join(' / ')}` : '已恢复为自动获取',
+        title: t('已恢复修改前配置'),
+        text: result.actual.length
+          ? t('当前 DNS：{0}', result.actual.join(' / '))
+          : t('已恢复为自动获取'),
       })
       onRefresh()
     } catch (e) {
@@ -359,8 +365,8 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
       await api.flushDns()
       setNotice({
         kind: 'ok',
-        title: 'DNS 缓存已刷新',
-        text: '已执行 ipconfig /flushdns，本机 DNS 解析缓存已清空。',
+        title: t('DNS 缓存已刷新'),
+        text: t('已执行 ipconfig /flushdns，本机 DNS 解析缓存已清空。'),
       })
     } catch (e) {
       describeError(e)
@@ -389,9 +395,9 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
         <section className="priv-banner" role="status">
           <span className="priv-banner__icon">{ICON_LOCK}</span>
           <div className="priv-banner__text">
-            <div className="priv-banner__title">当前为非管理员权限，无法写入系统 DNS</div>
+            <div className="priv-banner__title">{t('当前为非管理员权限，无法写入系统 DNS')}</div>
             <div className="priv-banner__hint">
-              DNS 测速与推荐不受影响；应用或还原系统 DNS 需要以管理员身份重启本程序，重启后需重新选择并应用 DNS。
+              {t('DNS 测速与推荐不受影响；应用或还原系统 DNS 需要以管理员身份重启本程序，重启后需重新选择并应用 DNS。')}
             </div>
             {elevateError && <div className="priv-banner__error">{elevateText(elevateError)}</div>}
           </div>
@@ -400,10 +406,10 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
               {elevating ? (
                 <>
                   <span className="btn__spin" />
-                  正在请求提权…
+                  {t('正在请求提权…')}
                 </>
               ) : (
-                '以管理员身份重启'
+                t('以管理员身份重启')
               )}
             </button>
           </div>
@@ -415,10 +421,10 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
           <div className="panel__head">
             <div className="panel__title">
               {ICON_SERVER}
-              当前系统 DNS
+              {t('当前系统 DNS')}
             </div>
             {activeAdapter && (
-              <span className="badge">{activeAdapter.dns_static ? '手动配置' : '自动获取 (DHCP)'}</span>
+              <span className="badge">{activeAdapter.dns_static ? t('手动配置') : t('自动获取 (DHCP)')}</span>
             )}
           </div>
           <div className="panel__body">
@@ -437,9 +443,9 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
                       disabled={adapters.length < 2}
                       aria-haspopup="listbox"
                       aria-expanded={pickerOpen}
-                      title={adapters.length > 1 ? '切换目标网卡' : undefined}
+                      title={adapters.length > 1 ? t('切换目标网卡') : undefined}
                     >
-                      <span className="adapter-name">{activeAdapter.name}</span>
+                      <span className="adapter-name">{tb(activeAdapter.name)}</span>
                       {adapters.length > 1 && (
                         <svg
                           width="12"
@@ -471,10 +477,10 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
                               setPickerOpen(false)
                             }}
                           >
-                            <span>{item.name}</span>
+                            <span>{tb(item.name)}</span>
                             <span className="picker__meta">
-                              {item.ipv4[0]?.address ?? '无地址'}
-                              {item.up ? '' : ' · 已断开'}
+                              {item.ipv4[0]?.address ?? t('无地址')}
+                              {item.up ? '' : t(' · 已断开')}
                             </span>
                           </button>
                         ))}
@@ -482,35 +488,35 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
                     )}
                   </div>
                   <span className={`badge${activeAdapter.up ? ' badge--live' : ''}`}>
-                    {activeAdapter.up ? '链路已连接' : '链路断开'}
+                    {activeAdapter.up ? t('链路已连接') : t('链路断开')}
                   </span>
                   <span className="badge">
-                    {activeAdapter.kind === 'wifi' ? 'Wi-Fi' : activeAdapter.kind === 'ethernet' ? '以太网' : '其他'}
+                    {activeAdapter.kind === 'wifi' ? 'Wi-Fi' : activeAdapter.kind === 'ethernet' ? t('以太网') : t('其他')}
                   </span>
                 </div>
 
                 <div className="meta-grid">
                   <div className="meta-item">
-                    <div className="meta-item__label">IPv4 地址</div>
+                    <div className="meta-item__label">{t('IPv4 地址')}</div>
                     <div className="meta-item__value">
                       {activeAdapter.ipv4[0]
                         ? `${activeAdapter.ipv4[0].address}/${activeAdapter.ipv4[0].prefix_len}`
-                        : '未分配'}
+                        : t('未分配')}
                     </div>
                   </div>
                   <div className="meta-item">
-                    <div className="meta-item__label">默认网关</div>
+                    <div className="meta-item__label">{t('默认网关')}</div>
                     <div className="meta-item__value">{activeAdapter.gateways[0] ?? '—'}</div>
                   </div>
                   <div className="meta-item">
-                    <div className="meta-item__label">链路速率</div>
+                    <div className="meta-item__label">{t('链路速率')}</div>
                     <div className="meta-item__value">{fmtSpeed(activeAdapter.link_speed_bps)}</div>
                   </div>
                 </div>
 
                 <div>
                   <div className="meta-item__label" style={{ marginBottom: 7 }}>
-                    已配置的 DNS
+                    {t('已配置的 DNS')}
                   </div>
                   <div className="dns-chips">
                     {activeAdapter.dns.length ? (
@@ -526,7 +532,7 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
                           className="dns-chip__dot"
                           style={{ background: 'var(--text-4)', boxShadow: 'none' }}
                         />
-                        未显式配置，依赖 DHCP 下发
+                        {t('未显式配置，依赖 DHCP 下发')}
                       </span>
                     )}
                   </div>
@@ -538,33 +544,33 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
                     onClick={restore}
                     disabled={restoring || busyIp !== null || flushBusy}
                   >
-                    {restoring ? '还原中…' : '恢复修改前配置'}
+                    {restoring ? t('还原中…') : t('恢复修改前配置')}
                   </button>
                   <button
                     className="btn btn--ghost btn--sm"
                     onClick={() => void flushDns()}
                     disabled={flushBusy || restoring || busyIp !== null}
-                    title="执行 ipconfig /flushdns"
+                    title={t('执行 ipconfig /flushdns')}
                   >
-                    {flushBusy ? '刷新中…' : '刷新 DNS 缓存'}
+                    {flushBusy ? t('刷新中…') : t('刷新 DNS 缓存')}
                   </button>
                   <span className="hero-actions__hint">
                     {isAdmin === null
-                      ? '正在检测运行权限…'
+                      ? t('正在检测运行权限…')
                       : isAdmin
-                        ? '当前已具备管理员权限'
-                        : '普通权限：仅可测试，写入需提权'}
+                        ? t('当前已具备管理员权限')
+                        : t('普通权限：仅可测试，写入需提权')}
                   </span>
                 </div>
               </>
             ) : (
               <div className="empty">
-                <div className="empty__title">未检测到活动网卡</div>
+                <div className="empty__title">{t('未检测到活动网卡')}</div>
                 <div className="empty__hint">
-                  请连接以太网或 Wi-Fi 后点击刷新；若网卡被禁用，需要在系统设置中启用。
+                  {t('请连接以太网或 Wi-Fi 后点击刷新；若网卡被禁用，需要在系统设置中启用。')}
                 </div>
                 <button className="btn btn--sm" onClick={onRefresh}>
-                  重新读取
+                  {t('重新读取')}
                 </button>
               </div>
             )}
@@ -575,16 +581,16 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
           <div className="panel__head">
             <div className="panel__title">
               {ICON_SPARK}
-              推荐 DNS
+              {t('推荐 DNS')}
             </div>
-            {report && <span className="badge">{report.duration_ms} ms 完成</span>}
+            {report && <span className="badge">{t('{0} ms 完成', report.duration_ms)}</span>}
           </div>
           <div className="panel__body">
             {recommended ? (
               <>
                 <ScoreRing score={recommended.score} />
                 <div className="reco-body">
-                  <div className="reco-name">{recommended.name}</div>
+                  <div className="reco-name">{tb(recommended.name)}</div>
                   <div className="reco-ip">{recommended.ip}</div>
                   <div className="reco-reason">{reasonFor(recommended)}</div>
                 </div>
@@ -596,19 +602,19 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
                   {busyIp === recommended.ip ? (
                     <>
                       <span className="btn__spin" />
-                      应用中…
+                      {t('应用中…')}
                     </>
                   ) : (
-                    '应用到系统'
+                    t('应用到系统')
                   )}
                 </button>
               </>
             ) : (
               <div className="reco-empty">
                 <ScoreRing score={0} muted />
-                <div>{running ? '正在评估候选 DNS…' : '还没有测试结果'}</div>
+                <div>{running ? t('正在评估候选 DNS…') : t('还没有测试结果')}</div>
                 <div className="reco-reason">
-                  完成一次测试后，这里会给出延迟最低、波动最稳的 DNS，并支持一键写入系统。
+                  {t('完成一次测试后，这里会给出延迟最低、波动最稳的 DNS，并支持一键写入系统。')}
                 </div>
               </div>
             )}
@@ -623,27 +629,34 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
               {running ? (
                 <>
                   <span className="btn__spin" />
-                  测试中…
+                  {t('测试中…')}
                 </>
               ) : (
                 <>
                   {ICON_PLAY}
-                  开始测试
+                  {t('开始测试')}
                 </>
               )}
             </button>
             {running && (
               <button className="btn btn--ghost btn--sm" onClick={cancel} disabled={cancelling}>
-                {cancelling ? '正在取消…' : '取消'}
+                {cancelling ? t('正在取消…') : t('取消')}
               </button>
             )}
             <span className={`status-line${running ? ' status-line--live' : ''}`}>
               {running && <span className="pulse-dot" />}
               {running
-                ? `第 ${currentRound}/${totalRounds} 轮 · ${progress?.completed ?? 0}/${totalQueries} 次查询`
+                ? t('第 {0}/{1} 轮 · {2}/{3} 次查询', currentRound, totalRounds, progress?.completed ?? 0, totalQueries)
                 : report
-                  ? `${report.cancelled ? '已取消 · ' : ''}${report.total_queries} 次查询 · 失败 ${report.failed_queries} · 用时 ${report.duration_ms} ms`
-                  : '准备就绪'}
+                  ? t(
+                      report.cancelled
+                        ? '已取消 · {0} 次查询 · 失败 {1} · 用时 {2} ms'
+                        : '{0} 次查询 · 失败 {1} · 用时 {2} ms',
+                      report.total_queries,
+                      report.failed_queries,
+                      report.duration_ms,
+                    )
+                  : t('准备就绪')}
             </span>
             {notice && (
               <span className={`status-line status-line--${notice.kind}`}>
@@ -662,7 +675,7 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
                   </button>
                 )}
                 <button className="btn btn--sm btn--ghost" onClick={() => setNotice(null)}>
-                  关闭
+                  {t('关闭')}
                 </button>
               </>
             ) : (
@@ -675,16 +688,16 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
           <div className="dns-progress">
             <div className="dns-progress__head">
               <span className="dns-progress__round">
-                第 <b>{currentRound}</b> / {totalRounds} 轮
+                {t('第 ')}<b>{currentRound}</b> / {totalRounds} {t('轮')}
               </span>
               <span className="dns-progress__meta">
-                本轮 <b>{roundDone}</b> / {queriesPerRound} 次
+                {t('本轮 ')}<b>{roundDone}</b> / {queriesPerRound} {t('次')}
               </span>
               <span className="dns-progress__meta">
-                总计 <b>{progress?.completed ?? 0}</b> / {totalQueries} 次
+                {t('总计 ')}<b>{progress?.completed ?? 0}</b> / {totalQueries} {t('次')}
               </span>
               <span className="dns-progress__meta dns-progress__meta--time">
-                已用 {((progress?.elapsed_ms ?? 0) / 1000).toFixed(1)} s
+                {t('已用 {0} s', ((progress?.elapsed_ms ?? 0) / 1000).toFixed(1))}
               </span>
             </div>
             <div className="dns-progress__bar">
@@ -698,7 +711,7 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
                   <span
                     key={roundNo}
                     className={`dns-pip dns-pip--${state}`}
-                    title={`第 ${roundNo} 轮`}
+                    title={t('第 {0} 轮', roundNo)}
                   />
                 )
               })}
@@ -718,13 +731,13 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
         )}
 
         <div className="table-head">
-          <span>排名</span>
-          <span>DNS 服务器</span>
-          <span>平均延迟</span>
-          <span>抖动</span>
-          <span>丢包</span>
-          <span>评分</span>
-          <span style={{ textAlign: 'right' }}>操作</span>
+          <span>{t('排名')}</span>
+          <span>{t('DNS 服务器')}</span>
+          <span>{t('平均延迟')}</span>
+          <span>{t('抖动')}</span>
+          <span>{t('丢包')}</span>
+          <span>{t('评分')}</span>
+          <span style={{ textAlign: 'right' }}>{t('操作')}</span>
         </div>
 
         <div className="results">
@@ -738,14 +751,14 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
 
           {rows.length === 0 && !running && (
             <div className="empty">
-              <div className="empty__title">尚未开始测试</div>
+              <div className="empty__title">{t('尚未开始测试')}</div>
               <div className="empty__hint">
-                将向 {candidateCount} 个候选解析器并发发起真实 DNS 查询，按平均延迟、抖动与丢包加权评分，
-                并自动标记当前配置以便对比。
+                {t('将向 {0} 个候选解析器并发发起真实 DNS 查询，按平均延迟、抖动与丢包加权评分，', candidateCount)}
+                {t('并自动标记当前配置以便对比。')}
               </div>
               <button className="btn btn--primary" onClick={start} disabled={loading}>
                 {ICON_PLAY}
-                开始测试
+                {t('开始测试')}
               </button>
             </div>
           )}
@@ -766,17 +779,17 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
               <div className="srv">
                 <span className="srv__avatar">{row.name.replace(/[^\u4e00-\u9fa5A-Za-z]/g, '').slice(0, 1) || 'D'}</span>
                 <div className="srv__text">
-                  <div className="srv__name">{row.name}</div>
+                  <div className="srv__name">{tb(row.name)}</div>
                   <div className="srv__meta">
                     <span>{row.ip}</span>
-                    <span className={`tag${row.group === '当前配置' ? ' tag--sys' : ''}`}>{row.group}</span>
+                    <span className={`tag${row.group === '当前配置' ? ' tag--sys' : ''}`}>{t(row.group)}</span>
                     {row.success > 0 && <span>min {row.min_ms.toFixed(1)} ms</span>}
                   </div>
                 </div>
               </div>
 
               <div className="lat-wrap">
-                <span className="metric">{row.success > 0 ? `${row.avg_ms.toFixed(1)} ms` : '超时'}</span>
+                <span className="metric">{row.success > 0 ? `${row.avg_ms.toFixed(1)} ms` : t('超时')}</span>
                 <div className="lat-bar">
                   <span
                     className={`lat-bar__fill lat-bar__fill--${latTone(row.avg_ms)}`}
@@ -800,7 +813,7 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
                   onClick={() => apply(row.ip)}
                   disabled={busyIp !== null || row.success === 0}
                 >
-                  {busyIp === row.ip ? '应用中…' : '应用'}
+                  {busyIp === row.ip ? t('应用中…') : t('应用')}
                 </button>
               </div>
             </div>
@@ -824,35 +837,35 @@ export default function DnsView({ snapshot, loading, error, onRefresh }: Props) 
           <div className="priv-modal__card" onClick={(event) => event.stopPropagation()}>
             <div className="priv-modal__title" id="priv-modal-title">
               {ICON_LOCK}
-              需要管理员权限
+              {t('需要管理员权限')}
             </div>
             <div className="priv-modal__body">
               {prompt.ip ? (
                 <p>
-                  写入系统 DNS（<span className="priv-modal__ip">{prompt.ip}</span>
-                  ）需要管理员权限，普通权限下无法修改网络适配器的 DNS 设置。
+                  {t('写入系统 DNS（')}<span className="priv-modal__ip">{prompt.ip}</span>
+                  {t('）需要管理员权限，普通权限下无法修改网络适配器的 DNS 设置。')}
                 </p>
               ) : (
-                <p>应用或还原系统 DNS 需要管理员权限，普通权限下无法修改网络适配器的 DNS 设置。</p>
+                <p>{t('应用或还原系统 DNS 需要管理员权限，普通权限下无法修改网络适配器的 DNS 设置。')}</p>
               )}
             </div>
             <div className="priv-modal__note">
-              点击下方按钮后，程序将通过 UAC 以管理员身份重新启动，当前窗口随即退出；重启后需重新选择并应用 DNS。若在
-              UAC 弹窗中选择「否」，程序会留在当前页面，可继续测速。
+              {t('点击下方按钮后，程序将通过 UAC 以管理员身份重新启动，当前窗口随即退出；重启后需重新选择并应用 DNS。若在')}
+              {t('UAC 弹窗中选择「否」，程序会留在当前页面，可继续测速。')}
             </div>
             {elevateError && <div className="priv-modal__error">{elevateText(elevateError)}</div>}
             <div className="priv-modal__actions">
               <button className="btn btn--ghost btn--sm" onClick={() => setPrompt(null)} disabled={elevating}>
-                暂不
+                {t('暂不')}
               </button>
               <button className="btn btn--primary btn--sm" onClick={() => void elevate()} disabled={elevating}>
                 {elevating ? (
                   <>
                     <span className="btn__spin" />
-                    正在请求提权…
+                    {t('正在请求提权…')}
                   </>
                 ) : (
-                  '以管理员身份重启'
+                  t('以管理员身份重启')
                 )}
               </button>
             </div>

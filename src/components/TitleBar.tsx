@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/ipc'
+import { t } from '../lib/i18n'
 
 const ICON_MIN = (
   <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
@@ -91,24 +92,24 @@ export default function TitleBar() {
       <div className="titlebar__controls">
         <button
           className="titlebar__btn"
-          title="最小化"
-          aria-label="最小化"
+          title={t('最小化')}
+          aria-label={t('最小化')}
           onClick={() => void api.winMinimize().catch(() => undefined)}
         >
           {ICON_MIN}
         </button>
         <button
           className="titlebar__btn"
-          title={maximized ? '还原' : '最大化'}
-          aria-label={maximized ? '还原' : '最大化'}
+          title={maximized ? t('还原') : t('最大化')}
+          aria-label={maximized ? t('还原') : t('最大化')}
           onClick={toggleMaximize}
         >
           {maximized ? ICON_RESTORE : ICON_MAX}
         </button>
         <button
           className="titlebar__btn titlebar__btn--close"
-          title="关闭"
-          aria-label="关闭"
+          title={t('关闭')}
+          aria-label={t('关闭')}
           onClick={() => void api.winClose().catch(() => undefined)}
         >
           {ICON_CLOSE}

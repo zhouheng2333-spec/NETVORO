@@ -60,7 +60,7 @@
 - **NAT 检测**：基于多台 STUN 服务器判定 NAT 类型（全锥形 / 受限 / 端口受限 / 对称 / 阻断），展示公网映射、端口保持、映射一致性、CGNAT 判断与探测明细。
 - **链路实测**：两台设备在同一局域网通过 6 位连接码互相发现（UDP 广播），用自有协议 `netvoro-tcp/2` 互测真实上传 / 下载带宽、RTT 与抖动，可取消、可改端口，支持高级模式直接填 IP + 端口。
 - **Wi-Fi 热力图**：导入户型图 → 两点标定比例 → 走动采点（SSID / BSSID / RSSI dBm）→ IDW 插值热力覆盖；可联动链路实测为每个点位记录真实上下行带宽；工程自动保存；导出原始分辨率 PNG（Windows 保存至 `图片\NETVORO`，Android 保存至相册 `Pictures/NETVORO`）。
-- **设置**：刷新频率、测速上下行时长、DNS 候选与测试轮数。
+- **设置**：界面语言（跟随系统 / 简体中文 / English，默认跟随系统）、界面主题（深色 / 钢琴白）、刷新频率、测速上下行时长、DNS 候选与测试轮数。
 
 **仅 Windows 桌面端**
 
@@ -72,6 +72,8 @@
 - **管理员能力**：写入 / 恢复系统 DNS、IP 续租、清空 ARP 缓存，普通权限时给出提权引导。
 
 > 手机端只保留在移动网络上真实可用的页面：**测速、连通性、NAT 检测、链路实测、Wi-Fi 热力图、设置**。无法获取的数据（如 ICMP、MAC、反向 DNS）会留空或降级为 TCP 探测，不伪造结果。
+>
+> 界面支持简体中文 / English 双语（默认跟随系统语言），以及深色 / 钢琴白两套主题，可在设置页即时切换。
 
 ## 界面截图
 
@@ -117,7 +119,7 @@
 |:---:|:---:|
 | ![持续长 Ping](docs/screenshots/12-toolbox-ping.png) | ![netstat](docs/screenshots/13-toolbox-netstat.png) |
 
-**设置** — 刷新频率、测速时长与 DNS 候选
+**设置** — 外观与语言（语言、深色 / 钢琴白主题）、刷新频率、测速时长与 DNS 候选
 
 ![设置](docs/screenshots/14-settings.png)
 
@@ -185,8 +187,8 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib   # Rust 单元测试
 src/                     React 前端
   views/                 各功能页面（总览 / 诊断 / 连通性 / DNS / 局域网 / NAT / 测速 / 链路实测 / 热力图 / 工具箱 / 设置）
   components/            导航栏、标题栏等公共组件
-  lib/                   ipc.ts（Tauri 命令封装）、heatmap.ts（IDW 与导出）、settings.ts、platform.ts
-  styles/                app.css（主题与响应式布局）
+  lib/                   ipc.ts（Tauri 命令封装）、heatmap.ts（IDW 与导出）、i18n.ts（中英文案）、theme.ts（主题）、settings.ts、platform.ts
+  styles/                app.css（深色 / 钢琴白主题变量与响应式布局）
 src-tauri/               Rust 后端与打包配置
   src/commands.rs        Tauri 命令层
   src/net/               网络探测与协议实现

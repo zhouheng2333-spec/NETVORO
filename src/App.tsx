@@ -16,6 +16,7 @@ import ComingSoon from './views/ComingSoon'
 import { api, toAppError, type AppError, type DnsSnapshot, type LinkStatus } from './lib/ipc'
 import { loadSettings } from './lib/settings'
 import { isAndroid, isDesktop, platformClass } from './lib/platform'
+import { t, tb, useLanguage } from './lib/i18n'
 
 const VIEW_META: Record<NavKey, { eyebrow: string; title: string; sub: string }> = {
   overview: {
@@ -79,6 +80,7 @@ const VIEW_META: Record<NavKey, { eyebrow: string; title: string; sub: string }>
 const MOBILE_VIEWS: NavKey[] = ['speed', 'conn', 'nat', 'linktest', 'heatmap', 'settings']
 
 function AppShell() {
+  useLanguage()
   const [nav, setNav] = useState<NavKey>(() => (isAndroid ? 'speed' : 'overview'))
   const [snapshot, setSnapshot] = useState<DnsSnapshot | null>(null)
   const [loading, setLoading] = useState(true)
@@ -157,7 +159,8 @@ function AppShell() {
     setNav(isAndroid && !MOBILE_VIEWS.includes(key) ? 'speed' : key)
   }, [])
   const activeNav: NavKey = isAndroid && !MOBILE_VIEWS.includes(nav) ? 'speed' : nav
-  const meta = VIEW_META[activeNav]
+  const metaRaw = VIEW_META[activeNav]
+  const meta = { eyebrow: t(metaRaw.eyebrow), title: t(metaRaw.title), sub: t(metaRaw.sub) }
   const activeAdapter = snapshot?.adapters.find((a) => a.id === snapshot.active_id) ?? null
   const liveAdapter =
     link?.adapters.find((a) => a.id === link.active_id) ?? activeAdapter
@@ -184,23 +187,23 @@ function AppShell() {
             {isDesktop && snapshot && (
               <span className={`chip${snapshot.is_admin ? ' chip--ok' : ' chip--warn'}`}>
                 <span className="chip__dot" />
-                {snapshot.is_admin ? '管理员权限' : '普通权限'}
+                {snapshot.is_admin ? t('管理员权限') : t('普通权限')}
               </span>
             )}
             {link && (
               <span className={`chip${link.state === 'online' ? ' chip--ok' : ' chip--warn'}`}>
                 <span className="chip__dot" />
                 {link.state === 'online'
-                  ? '链路正常'
+                  ? t('链路正常')
                   : link.state === 'offline'
-                    ? '链路未通'
-                    : '无网络链路'}
+                    ? t('链路未通')
+                    : t('无网络链路')}
               </span>
             )}
             {flash && (
-              <span className="chip chip--warn chip--flash" title={flash.text}>
+              <span className="chip chip--warn chip--flash" title={tb(flash.text)}>
                 <span className="chip__dot" />
-                <span className="chip__text">{flash.text}</span>
+                <span className="chip__text">{tb(flash.text)}</span>
               </span>
             )}
             {liveAdapter && (
@@ -216,8 +219,8 @@ function AppShell() {
                 </svg>
                 <span className="chip__text">
                   {liveAdapter.wifi
-                    ? `${liveAdapter.name} · ${liveAdapter.wifi.ssid || '隐藏网络'} ${liveAdapter.wifi.signal}%`
-                    : liveAdapter.name}
+                    ? `${tb(liveAdapter.name)} · ${liveAdapter.wifi.ssid || t('隐藏网络')} ${liveAdapter.wifi.signal}%`
+                    : tb(liveAdapter.name)}
                 </span>
               </span>
             )}

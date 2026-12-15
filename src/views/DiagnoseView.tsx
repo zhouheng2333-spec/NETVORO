@@ -9,6 +9,7 @@ import {
   type DiagnoseStep,
   type FixAction,
 } from '../lib/ipc'
+import { t, tb } from '../lib/i18n'
 
 interface Props {
   adapterId: string | null
@@ -148,13 +149,13 @@ export default function DiagnoseView({ adapterId, adapterName, onNavigate }: Pro
       try {
         if (fix.id === 'flush_dns') {
           await api.flushDns()
-          setNotice('已刷新 DNS 解析缓存，正在重新诊断…')
+          setNotice(t('已刷新 DNS 解析缓存，正在重新诊断…'))
         } else if (fix.id === 'renew_ip') {
           const result = await api.renewIp()
           setNotice(
             result.ipv4.length
-              ? `续租完成，当前地址 ${result.ipv4.join(' / ')}，正在重新诊断…`
-              : '续租完成，正在重新诊断…',
+              ? t('续租完成，当前地址 {0}，正在重新诊断…', result.ipv4.join(' / '))
+              : t('续租完成，正在重新诊断…'),
           )
         }
         await start()
@@ -184,20 +185,20 @@ export default function DiagnoseView({ adapterId, adapterName, onNavigate }: Pro
           <div className="diag-hero__text">
             <div className="diag-hero__title">
               {ICON_SHIELD}
-              一键体检
+              {t('一键体检')}
               {report && (
                 <span className="diag-hero__time">
-                  耗时 {report.duration_ms} ms · {fmtTime(report.ts_ms)}
+                  {t('耗时 {0} ms · {1}', report.duration_ms, fmtTime(report.ts_ms))}
                 </span>
               )}
             </div>
             <div className="diag-hero__sub">
               {adapterName ? (
                 <>
-                  目标链路 <strong>{adapterName}</strong> · 按 链路 → IP → DHCP → 网关 → DNS → 上游 逐层定位
+                  {t('目标链路')} <strong>{tb(adapterName)}</strong> · {t('按 链路 → IP → DHCP → 网关 → DNS → 上游 逐层定位')}
                 </>
               ) : (
-                '未检测到活动网卡，仍可运行诊断以确认断开原因'
+                t('未检测到活动网卡，仍可运行诊断以确认断开原因')
               )}
             </div>
             {running && (
@@ -206,7 +207,7 @@ export default function DiagnoseView({ adapterId, adapterName, onNavigate }: Pro
                   <div className="diag-progress__fill" style={{ width: `${percent}%` }} />
                 </div>
                 <span className="diag-progress__text">
-                  {completed}/{LAYERS.length} 层完成
+                  {t('{0}/{1} 层完成', completed, LAYERS.length)}
                 </span>
               </div>
             )}
@@ -221,11 +222,11 @@ export default function DiagnoseView({ adapterId, adapterName, onNavigate }: Pro
           <div className="diag-hero__actions">
             {running ? (
               <button className="btn btn--ghost" onClick={cancel}>
-                取消诊断
+                {t('取消诊断')}
               </button>
             ) : (
               <button className="btn btn--primary" onClick={start}>
-                开始诊断
+                {t('开始诊断')}
               </button>
             )}
           </div>
@@ -233,8 +234,8 @@ export default function DiagnoseView({ adapterId, adapterName, onNavigate }: Pro
         {error && (
           <div className="error-bar" style={{ marginBottom: 14 }}>
             <div>
-              <div>{error.message}</div>
-              {error.detail && <div className="error-bar__detail">{error.detail}</div>}
+              <div>{tb(error.message)}</div>
+              {error.detail && <div className="error-bar__detail">{tb(error.detail)}</div>}
             </div>
           </div>
         )}
@@ -246,18 +247,18 @@ export default function DiagnoseView({ adapterId, adapterName, onNavigate }: Pro
             <div className="verdict__head">
               <span className="verdict__icon">{stateIcon(verdict.severity === 'ok' ? 'ok' : verdict.severity === 'warn' ? 'warn' : 'fail')}</span>
               <div>
-                <div className="verdict__title">{verdict.title}</div>
-                <div className="verdict__detail">{verdict.detail}</div>
+                <div className="verdict__title">{tb(verdict.title)}</div>
+                <div className="verdict__detail">{tb(verdict.detail)}</div>
               </div>
             </div>
             <div className="verdict__suggestion">
-              <span className="verdict__label">建议</span>
-              {verdict.suggestion}
+              <span className="verdict__label">{t('建议')}</span>
+              {tb(verdict.suggestion)}
             </div>
             {report && report.evidence.length > 0 && (
               <ul className="verdict__evidence">
                 {report.evidence.map((line) => (
-                  <li key={line}>{line}</li>
+                  <li key={line}>{tb(line)}</li>
                 ))}
               </ul>
             )}
@@ -270,7 +271,7 @@ export default function DiagnoseView({ adapterId, adapterName, onNavigate }: Pro
                     onClick={() => void runFix(fix)}
                     disabled={busyFix !== null || running}
                   >
-                    {busyFix === fix.id ? '执行中…' : fix.label}
+                    {busyFix === fix.id ? t('执行中…') : tb(fix.label)}
                   </button>
                 ))}
               </div>
@@ -281,9 +282,9 @@ export default function DiagnoseView({ adapterId, adapterName, onNavigate }: Pro
 
       <section className="panel diag-steps">
         <div className="panel__head">
-          <div className="panel__title">分层检查</div>
+          <div className="panel__title">{t('分层检查')}</div>
           <span className="overview-lower__count">
-            {running ? '执行中' : report ? (report.cancelled ? '已取消' : '已完成') : '待运行'}
+            {running ? t('执行中') : report ? (report.cancelled ? t('已取消') : t('已完成')) : t('待运行')}
           </span>
         </div>
         <div className="panel__body">
@@ -297,8 +298,8 @@ export default function DiagnoseView({ adapterId, adapterName, onNavigate }: Pro
                   <span className="diag-step__dot">
                     {step ? stateIcon(step.state) : <span className="diag-step__pulse" />}
                   </span>
-                  <span className="diag-step__label">{step?.label ?? layer.label}</span>
-                  <span className="diag-step__detail">{step?.detail ?? layer.hint}</span>
+                  <span className="diag-step__label">{step?.label ? tb(step.label) : t(layer.label)}</span>
+                  <span className="diag-step__detail">{step?.detail ? tb(step.detail) : t(layer.hint)}</span>
                   <span className="diag-step__time">
                     {step && step.elapsed_ms > 0 ? `${step.elapsed_ms} ms` : ''}
                   </span>

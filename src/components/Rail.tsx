@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { isAndroid } from '../lib/platform'
+import { t, useLanguage } from '../lib/i18n'
 
 export type NavKey =
   | 'overview'
@@ -176,12 +177,13 @@ export default function Rail({
   active: NavKey
   onSelect: (key: NavKey) => void
 }) {
+  useLanguage()
   const items = ORDER[isAndroid ? 'mobile' : 'desktop']
     .map((key) => ALL_ITEMS.find((item) => item.key === key))
     .filter((item): item is NavItem => Boolean(item))
 
   return (
-    <aside className="rail" aria-label="主导航">
+    <aside className="rail" aria-label={t('主导航')}>
       <div className="rail__logo" title="NETVORO">
         <span className="rail__halo" />
         <span className="rail__mark">
@@ -203,11 +205,11 @@ export default function Rail({
             key={item.key}
             className={`nav-btn${active === item.key ? ' is-active' : ''}`}
             onClick={() => onSelect(item.key)}
-            aria-label={item.label}
+            aria-label={t(item.label)}
             aria-current={active === item.key ? 'page' : undefined}
           >
             {item.icon}
-            <span className="nav-btn__tip">{item.label}</span>
+            <span className="nav-btn__tip">{t(item.label)}</span>
           </button>
         ))}
       </nav>

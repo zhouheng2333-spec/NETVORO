@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { t, tb } from './i18n'
 
 export interface Ipv4Entry {
   address: string
@@ -332,16 +333,16 @@ export interface AppError {
 }
 
 export function toAppError(e: unknown): AppError {
-  if (typeof e === 'string') return { code: 'UNKNOWN', message: e }
+  if (typeof e === 'string') return { code: 'UNKNOWN', message: tb(e) }
   if (e && typeof e === 'object' && 'message' in e) {
     const obj = e as Record<string, unknown>
     return {
       code: String(obj.code ?? 'UNKNOWN'),
-      message: String(obj.message ?? '未知错误'),
-      detail: obj.detail == null ? null : String(obj.detail),
+      message: tb(String(obj.message ?? t('未知错误'))),
+      detail: obj.detail == null ? null : tb(String(obj.detail)),
     }
   }
-  return { code: 'UNKNOWN', message: '未知错误' }
+  return { code: 'UNKNOWN', message: t('未知错误') }
 }
 
 // --- [F] 工具箱（断网排障进阶工具） ---
@@ -642,13 +643,15 @@ export function lanTruncationHint(report: LanReport): string | null {
   const planned = report.planned ?? Math.min(report.total, LAN_MAX_SCAN_HOSTS)
   const range =
     report.scan_start && report.scan_end ? `（${report.scan_start} – ${report.scan_end}）` : ''
-  return `网段较大（${report.subnet}，理论 ${report.total} 个地址），为避免长时间扫描，仅扫描本机附近的 ${planned} 个地址${range}。`
+  return t('网段较大（{0}，理论 {1} 个地址），为避免长时间扫描，仅扫描本机附近的 {2} 个地址{3}。', report.subnet, report.total, planned, range)
 }
 
 /** AP 隔离提示的原因文案；未怀疑时返回 null */
 export function lanApIsolationHint(report: LanReport): string | null {
   if (!report.ap_isolation_suspected) return null
-  return report.ap_isolation_reason ?? '除本机与网关外未发现其他同网段设备，且当前为 Wi-Fi 接入。'
+  return report.ap_isolation_reason
+    ? tb(report.ap_isolation_reason)
+    : t('除本机与网关外未发现其他同网段设备，且当前为 Wi-Fi 接入。')
 }
 
 /** 进度分母：大网段被裁剪时 total 远大于实际扫描量，优先用 planned */

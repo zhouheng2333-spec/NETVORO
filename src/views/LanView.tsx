@@ -12,6 +12,7 @@ import {
   type LanProgress,
   type LanReport,
 } from '../lib/ipc'
+import { t } from '../lib/i18n'
 
 interface Props {
   adapter: AdapterInfo | null
@@ -45,9 +46,9 @@ function primaryV4(adapter: AdapterInfo) {
 }
 
 function networkLabel(adapter: AdapterInfo | null): string {
-  if (!adapter) return '未连接网络'
+  if (!adapter) return t('未连接网络')
   const entry = primaryV4(adapter)
-  if (!entry) return '无 IPv4 地址'
+  if (!entry) return t('无 IPv4 地址')
   const octets = entry.address.split('.').map(Number)
   if (octets.length !== 4 || octets.some((n) => Number.isNaN(n))) return entry.address
   const ip = ((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0
@@ -71,8 +72,8 @@ function blipPos(ip: string): { left: number; top: number } {
 }
 
 function roleOf(host: LanHost): string | null {
-  if (host.is_self) return '本机'
-  if (host.is_gateway) return '网关'
+  if (host.is_self) return t('本机')
+  if (host.is_gateway) return t('网关')
   return null
 }
 
@@ -103,7 +104,7 @@ export default function LanView({ adapter, onNavigate }: Props) {
   const start = useCallback(async () => {
     if (running) return
     if (!adapter) {
-      setError({ code: 'NO_ADAPTER', message: '未检测到活动网卡，请先连接以太网或 Wi-Fi' })
+      setError({ code: 'NO_ADAPTER', message: t('未检测到活动网卡，请先连接以太网或 Wi-Fi') })
       return
     }
     setError(null)
@@ -156,15 +157,15 @@ export default function LanView({ adapter, onNavigate }: Props) {
           <div className="lan-hero__text">
             <div className="lan-hero__title">
               {ICON_RADAR}
-              同网段设备发现
+              {t('同网段设备发现')}
               {report && (
                 <span className="diag-hero__time">
-                  耗时 {report.duration_ms} ms · 存活 {report.alive_count} 台
+                  {t('耗时 {0} ms · 存活 {1} 台', report.duration_ms, report.alive_count)}
                 </span>
               )}
             </div>
             <div className="lan-hero__sub">
-              目标网段 <strong>{subnet}</strong> · 并发 ICMP 探测 + ARP 缓存补全 MAC/厂商
+              {t('目标网段')} <strong>{subnet}</strong> · {t('并发 ICMP 探测 + ARP 缓存补全 MAC/厂商')}
             </div>
 
             {(running || report) && (
@@ -173,8 +174,8 @@ export default function LanView({ adapter, onNavigate }: Props) {
                   <div className="diag-progress__fill" style={{ width: `${percent}%` }} />
                 </div>
                 <span className="diag-progress__text">
-                  {scanned}/{scanTarget} 已扫描 · 发现 {hosts.length} 台
-                  {report?.truncated && `（网段共 ${report.total} 个可用地址）`}
+                  {t('{0}/{1} 已扫描 · 发现 {2} 台', scanned, scanTarget, hosts.length)}
+                  {report?.truncated && t('（网段共 {0} 个可用地址）', report.total)}
                 </span>
               </div>
             )}
@@ -186,23 +187,23 @@ export default function LanView({ adapter, onNavigate }: Props) {
               <div className="lan-isolation">
                 {ICON_ALERT}
                 <div>
-                  <div className="lan-isolation__title">可能开启了 AP 隔离 / 客户端隔离</div>
+                  <div className="lan-isolation__title">{t('可能开启了 AP 隔离 / 客户端隔离')}</div>
                   <div className="lan-isolation__text">
-                    {apHint}。路由器「AP 隔离」「访客网络」或企业 VLAN 会导致同网段设备互不可见。
+                    {t('{0}。路由器「AP 隔离」「访客网络」或企业 VLAN 会导致同网段设备互不可见。', apHint)}
                   </div>
                 </div>
               </div>
             )}
             {report && !report.cancelled && others === 0 && !apHint && (
               <div className="link-hint link-hint--info" style={{ marginTop: 10 }}>
-                仅发现本机与网关，其余设备可能开启了防火墙，或路由器启用了 AP 隔离。
+                {t('仅发现本机与网关，其余设备可能开启了防火墙，或路由器启用了 AP 隔离。')}
               </div>
             )}
             {!adapter && (
               <div className="link-hint link-hint--bad" style={{ marginTop: 10 }}>
-                未连接以太网或 Wi-Fi，无法确定扫描网段。
+                {t('未连接以太网或 Wi-Fi，无法确定扫描网段。')}
                 <button className="link-inline-btn" onClick={() => onNavigate('diagnose')}>
-                  去诊断原因
+                  {t('去诊断原因')}
                 </button>
               </div>
             )}
@@ -228,11 +229,11 @@ export default function LanView({ adapter, onNavigate }: Props) {
             </div>
             {running ? (
               <button className="btn btn--ghost" onClick={cancel} disabled={cancelling}>
-                {cancelling ? '正在停止…' : '停止扫描'}
+                {cancelling ? t('正在停止…') : t('停止扫描')}
               </button>
             ) : (
               <button className="btn btn--primary" onClick={start} disabled={!adapter}>
-                开始扫描
+                {t('开始扫描')}
               </button>
             )}
           </div>
@@ -249,37 +250,37 @@ export default function LanView({ adapter, onNavigate }: Props) {
 
       <section className="panel">
         <div className="panel__head">
-          <div className="panel__title">设备列表</div>
+          <div className="panel__title">{t('设备列表')}</div>
           <span className="overview-lower__count">
             {report
               ? report.cancelled
-                ? '已取消'
-                : `存活 ${report.alive_count} 台`
+                ? t('已取消')
+                : t('存活 {0} 台', report.alive_count)
               : running
-                ? '扫描中'
-                : '待扫描'}
+                ? t('扫描中')
+                : t('待扫描')}
           </span>
         </div>
         <div className="panel__body">
           {hosts.length === 0 ? (
             <div className="empty">
               <div className="empty__title">
-                {running ? '正在探测网段…' : '尚未扫描'}
+                {running ? t('正在探测网段…') : t('尚未扫描')}
               </div>
               <div className="empty__hint">
                 {running
-                  ? '已发现的设备会实时出现在下方列表与雷达图中。'
-                  : '扫描会并发探测网段内每个地址，并读取 ARP 缓存补全 MAC 与厂商信息。'}
+                  ? t('已发现的设备会实时出现在下方列表与雷达图中。')
+                  : t('扫描会并发探测网段内每个地址，并读取 ARP 缓存补全 MAC 与厂商信息。')}
               </div>
             </div>
           ) : (
             <div className="lan-table-scroll">
               <div className="lan-table-head">
-                <span>地址</span>
+                <span>{t('地址')}</span>
                 <span>MAC</span>
-                <span>厂商</span>
-                <span>主机名</span>
-                <span className="lan-col-rtt">延迟</span>
+                <span>{t('厂商')}</span>
+                <span>{t('主机名')}</span>
+                <span className="lan-col-rtt">{t('延迟')}</span>
               </div>
               <ul className="lan-list">
                 {hosts.map((host) => {
@@ -291,10 +292,10 @@ export default function LanView({ adapter, onNavigate }: Props) {
                         {role && <span className="tag">{role}</span>}
                       </span>
                       <span className="lan-mac">{host.mac ?? '—'}</span>
-                      <span className="lan-vendor">{host.vendor ?? '未知'}</span>
+                      <span className="lan-vendor">{host.vendor ?? t('未知')}</span>
                       <span className="lan-name">{host.hostname ?? '—'}</span>
                       <span className="lan-rtt">
-                        {host.is_self ? '本机' : host.rtt_ms == null ? '—' : `${host.rtt_ms} ms`}
+                        {host.is_self ? t('本机') : host.rtt_ms == null ? '—' : `${host.rtt_ms} ms`}
                       </span>
                     </li>
                   )

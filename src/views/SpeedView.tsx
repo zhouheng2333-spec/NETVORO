@@ -9,6 +9,7 @@ import {
   type SpeedProgress,
   type SpeedReport,
 } from '../lib/ipc'
+import { t, tb } from '../lib/i18n'
 
 const ICON_GAUGE = (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
@@ -270,15 +271,15 @@ export default function SpeedView() {
           <div className="speed-hero__main">
             <div className="speed-hero__title">
               {ICON_GAUGE}
-              网络测速
+              {t('网络测速')}
               {lockedId && (
-                <span className="speed-lock" title="已锁定指定节点，再次测速时优先使用该节点">
-                  {lockedNode ? `已锁定 ${lockedNode.name}` : '已锁定节点'}
+                <span className="speed-lock" title={t('已锁定指定节点，再次测速时优先使用该节点')}>
+                  {lockedNode ? t('已锁定 {0}', tb(lockedNode.name)) : t('已锁定节点')}
                 </span>
               )}
               {report && (
                 <span className="diag-hero__time">
-                  {report.node_name} · 耗时 {(report.duration_ms / 1000).toFixed(1)} s
+                  {tb(report.node_name)} · {t('耗时 {0} s', (report.duration_ms / 1000).toFixed(1))}
                 </span>
               )}
             </div>
@@ -296,20 +297,20 @@ export default function SpeedView() {
                 <div className="speed-num__value">
                   {fmtMbps(upValue)}
                   <span className="speed-num__unit">Mbps</span>
-                  {upMissing && <span className="speed-num__flag">上传不可用</span>}
+                  {upMissing && <span className="speed-num__flag">{t('上传不可用')}</span>}
                 </div>
                 {(upMissing || upPending) && (
-                  <div className="speed-num__hint">{upMissing ? '本次未取得上行吞吐' : '下载阶段，上行待测'}</div>
+                  <div className="speed-num__hint">{upMissing ? t('本次未取得上行吞吐') : t('下载阶段，上行待测')}</div>
                 )}
               </div>
               <div className="speed-num speed-num--small">
-                <div className="speed-num__label">延迟 / 抖动</div>
+                <div className="speed-num__label">{t('延迟 / 抖动')}</div>
                 <div className="speed-num__value">
                   {report?.latency_ms != null ? `${report.latency_ms.toFixed(0)}` : '—'}
                   <span className="speed-num__unit">ms</span>
                 </div>
                 <div className="speed-num__hint">
-                  抖动 {report?.jitter_ms != null ? `${report.jitter_ms.toFixed(0)} ms` : '—'} · TCP 握手到节点
+                  {t('抖动 {0} · TCP 握手到节点', report?.jitter_ms != null ? `${report.jitter_ms.toFixed(0)} ms` : '—')}
                 </div>
               </div>
             </div>
@@ -320,7 +321,7 @@ export default function SpeedView() {
                 return (
                   <span className={`speed-stage speed-stage--${state}`} key={stage.key}>
                     <span className="speed-stage__dot" />
-                    {stage.label}
+                    {t(stage.label)}
                   </span>
                 )
               })}
@@ -328,11 +329,12 @@ export default function SpeedView() {
 
             <div className="speed-status">
               {error
-                ? error.message
-                : progress?.message ??
-                  (report
-                    ? `完成：${report.node_name}（${report.node_operator} · ${report.node_region}）`
-                    : '点击开始测速：先定位公网归属，再按延迟优选节点，最后测上下行吞吐。')}
+                ? tb(error.message)
+                : progress?.message
+                  ? tb(progress.message)
+                  : report
+                    ? t('完成：{0}（{1} · {2}）', tb(report.node_name), tb(report.node_operator ?? ''), tb(report.node_region ?? ''))
+                    : t('点击开始测速：先定位公网归属，再按延迟优选节点，最后测上下行吞吐。')}
             </div>
 
             {/* 降级说明：节点服务不可用 / 回落镜像 / Cloudflare 兜底都必须显著展示，不能静默 */}
@@ -341,16 +343,16 @@ export default function SpeedView() {
                 <span className="speed-warn__dot" />
                 <div className="speed-warn__body">
                   <span className="speed-warn__title">
-                    {upMissing ? '降级说明 · 上传不可用' : '降级说明'}
+                    {upMissing ? t('降级说明 · 上传不可用') : t('降级说明')}
                   </span>
                   {degradedList.length > 0 ? (
                     <ul className="speed-warn__list">
                       {degradedList.map((item, index) => (
-                        <li key={`${index}-${item}`}>{item}</li>
+                        <li key={`${index}-${item}`}>{tb(item)}</li>
                       ))}
                     </ul>
                   ) : (
-                    <span>本次测速未取得上行吞吐数据</span>
+                    <span>{t('本次测速未取得上行吞吐数据')}</span>
                   )}
                 </div>
               </div>
@@ -358,11 +360,11 @@ export default function SpeedView() {
 
             {report && (
               <div className="speed-meta-line">
-                <span className="tag">{report.isp || '未知运营商'}</span>
-                {report.region && <span className="tag">{report.region}</span>}
-                {report.city && <span className="tag">{report.city}</span>}
+                <span className="tag">{tb(report.isp) || t('未知运营商')}</span>
+                {report.region && <span className="tag">{tb(report.region)}</span>}
+                {report.city && <span className="tag">{tb(report.city)}</span>}
                 {report.ip && <span className="tag mono">{report.ip}</span>}
-                <span className="tag">来源 {report.ip_source}</span>
+                <span className="tag">{t('来源 {0}', tb(report.ip_source))}</span>
               </div>
             )}
           </div>
@@ -370,11 +372,11 @@ export default function SpeedView() {
           <div className="speed-hero__actions">
             {running ? (
               <button className="btn btn--ghost" onClick={cancel} disabled={cancelling}>
-                {cancelling ? '正在停止…' : '停止测速'}
+                {cancelling ? t('正在停止…') : t('停止测速')}
               </button>
             ) : (
               <button className="btn btn--primary" onClick={() => void start(lockedId)}>
-                开始测速
+                {t('开始测速')}
               </button>
             )}
           </div>
@@ -384,37 +386,37 @@ export default function SpeedView() {
       <section className="panel speed-curve-panel">
         <div className="panel__head">
           <div className="panel__title">
-            实时吞吐
+            {t('实时吞吐')}
             <span className="speed-chart__unit">Mbps</span>
           </div>
           <span className="overview-lower__count">
             {running
-              ? `采样中 · ${SAMPLE_MS}ms/点`
+              ? t('采样中 · {0}ms/点', SAMPLE_MS)
               : report
-                ? `接收 ${fmtBytes(report.down_bytes)}`
+                ? t('接收 {0}', fmtBytes(report.down_bytes))
                 : hasSamples
-                  ? `共 ${curve.points.length} 个采样`
-                  : '待测速'}
+                  ? t('共 {0} 个采样', curve.points.length)
+                  : t('待测速')}
           </span>
         </div>
         <div className="panel__body">
           <div className="speed-stats">
             <div className="speed-stat">
-              <span className="speed-stat__label">当前</span>
+              <span className="speed-stat__label">{t('当前')}</span>
               <span className="speed-stat__value">
                 {curveStats ? fmtMbps(curveStats.current) : '—'}
                 <em>Mbps</em>
               </span>
             </div>
             <div className="speed-stat">
-              <span className="speed-stat__label">峰值</span>
+              <span className="speed-stat__label">{t('峰值')}</span>
               <span className="speed-stat__value">
                 {curveStats ? fmtMbps(curveStats.peak) : '—'}
                 <em>Mbps</em>
               </span>
             </div>
             <div className="speed-stat">
-              <span className="speed-stat__label">平均</span>
+              <span className="speed-stat__label">{t('平均')}</span>
               <span className="speed-stat__value">
                 {curveStats ? fmtMbps(curveStats.avg) : '—'}
                 <em>Mbps</em>
@@ -426,7 +428,7 @@ export default function SpeedView() {
                   <div className="speed-upbar__fill" />
                 </div>
                 <span className="speed-upbar__label">
-                  上行测速中 · {fmtMbps(progress?.up_mbps ?? 0)} Mbps
+                  {t('上行测速中 · {0} Mbps', fmtMbps(progress?.up_mbps ?? 0))}
                 </span>
               </div>
             )}
@@ -442,7 +444,7 @@ export default function SpeedView() {
                 viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
                 preserveAspectRatio="none"
                 role="img"
-                aria-label="吞吐曲线"
+                aria-label={t('吞吐曲线')}
               >
                 <defs>
                   <linearGradient id="speedFill" x1="0" y1="0" x2="0" y2="1">
@@ -513,14 +515,14 @@ export default function SpeedView() {
                 )}
               </svg>
 
-              {!hasSamples && <div className="speed-chart__empty">暂无采样</div>}
+              {!hasSamples && <div className="speed-chart__empty">{t('暂无采样')}</div>}
 
               {peakMark && !hoverPoint && (
                 <div
                   className="speed-chart__peak"
                   style={{ top: `${(peakMark.y / PLOT_H) * 100}%` }}
                 >
-                  峰值 {fmtMbps(peakMark.value)} Mbps
+                  {t('峰值 {0} Mbps', fmtMbps(peakMark.value))}
                 </div>
               )}
 
@@ -587,31 +589,30 @@ export default function SpeedView() {
         <section className="panel">
           <div className="panel__head">
             <div className="panel__title">
-              测速结果与节点
+              {t('测速结果与节点')}
               <span className="speed-chart__unit">
-                {lockedNode ? `锁定 ${lockedNode.name}` : '自动优选'}
+                {lockedNode ? t('锁定 {0}', tb(lockedNode.name)) : t('自动优选')}
               </span>
             </div>
             <span className="overview-lower__count">
-              下行 {fmtMbps(report?.down_mbps)} / 上行{' '}
-              {report == null ? '—' : report.up_mbps == null ? '不可用' : fmtMbps(report.up_mbps)} Mbps
+              {t('下行 {0} / 上行 {1} Mbps', fmtMbps(report?.down_mbps), report == null ? '—' : report.up_mbps == null ? t('不可用') : fmtMbps(report.up_mbps))}
             </span>
           </div>
           <div className="panel__body">
             <div className="speed-nodes">
               <div className="speed-nodes__hint">
-                点击节点即可锁定并重新测速；锁定后该节点承接本次下载/上传，取消锁定回到自动优选。
+                {t('点击节点即可锁定并重新测速；锁定后该节点承接本次下载/上传，取消锁定回到自动优选。')}
               </div>
               <button
                 type="button"
                 className={`speed-node speed-node--auto${lockedId == null ? ' is-picked' : ''}`}
                 onClick={() => pickNode(null)}
                 disabled={running}
-                title="取消锁定，按延迟自动优选节点"
+                title={t('取消锁定，按延迟自动优选节点')}
               >
                 <span className="speed-node__op">AUTO</span>
-                <span className="speed-node__name">自动优选（按延迟）</span>
-                <span className="speed-node__rtt">{lockedId == null ? '当前' : '切换'}</span>
+                <span className="speed-node__name">{t('自动优选（按延迟）')}</span>
+                <span className="speed-node__rtt">{lockedId == null ? t('当前') : t('切换')}</span>
               </button>
               {candidates.length > 0 ? (
                 <ul className="speed-node-list">
@@ -626,15 +627,15 @@ export default function SpeedView() {
                           }`}
                           onClick={() => pickNode(node.id)}
                           disabled={running}
-                          title={picked ? '已锁定，点击重新测速' : '锁定该节点并重新测速'}
+                          title={picked ? t('已锁定，点击重新测速') : t('锁定该节点并重新测速')}
                         >
                           <span className="speed-node__op">{node.operator}</span>
                           <span className="speed-node__region">{node.region}</span>
-                          <span className="speed-node__name">{node.name}</span>
+                          <span className="speed-node__name">{tb(node.name)}</span>
                           <span className="speed-node__rtt">
                             {node.rtt_ms == null ? '—' : node.rtt_ms < 1 ? '<1 ms' : `${node.rtt_ms} ms`}
                           </span>
-                          {node.chosen && <span className="speed-node__badge">本次选用</span>}
+                          {node.chosen && <span className="speed-node__badge">{t('本次选用')}</span>}
                         </button>
                       </li>
                     )
@@ -642,7 +643,7 @@ export default function SpeedView() {
                 </ul>
               ) : (
                 <div className="speed-nodes__empty">
-                  本次由兜底节点完成测速，暂无 speedtest.cn 候选节点可锁定
+                  {t('本次由兜底节点完成测速，暂无 speedtest.cn 候选节点可锁定')}
                 </div>
               )}
             </div>

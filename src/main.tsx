@@ -2,6 +2,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/app.css'
 import App from './App'
+import { loadSettings } from './lib/settings'
+import { applyLanguage } from './lib/i18n'
+import { applyTheme } from './lib/theme'
+
+// 首帧渲染前应用语言与主题，避免闪烁；语言默认跟随系统
+const bootSettings = loadSettings()
+applyLanguage(bootSettings.language)
+applyTheme(bootSettings.theme)
 
 // WebView 自带的右键菜单和刷新/打印快捷键会重置单页应用状态，启动时统一拦截
 function guardWebview(): void {

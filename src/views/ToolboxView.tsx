@@ -13,6 +13,7 @@ import {
   type ToolboxRouteReport,
   type ToolboxTraceReport,
 } from '../lib/ipc'
+import { t, tb } from '../lib/i18n'
 
 function fmtMs(v: number | null | undefined): string {
   if (v == null) return '—'
@@ -135,7 +136,7 @@ export default function ToolboxView() {
   const startPing = useCallback(async () => {
     if (pingRunning) return
     if (!pingTarget.trim()) {
-      flash('请输入目标地址', 'err')
+      flash(t('请输入目标地址'), 'err')
       return
     }
     setPingRunning(true)
@@ -146,10 +147,10 @@ export default function ToolboxView() {
     try {
       const r = await api.toolboxLongPing(pingTarget.trim(), pingDuration)
       setPingReport(r)
-      flash(r.cancelled ? '已停止长 Ping' : `长 Ping 完成：${r.received}/${r.sent} 收到，丢包 ${r.loss}%`)
+      flash(r.cancelled ? t('已停止长 Ping') : t('长 Ping 完成：{0}/{1} 收到，丢包 {2}%', r.received, r.sent, r.loss))
     } catch (e) {
       setPingError(toAppError(e))
-      flash('长 Ping 失败', 'err')
+      flash(t('长 Ping 失败'), 'err')
     } finally {
       setPingRunning(false)
     }
@@ -165,7 +166,7 @@ export default function ToolboxView() {
 
   // ---- 路由跟踪 ----
   const runTrace = useCallback(async () => {
-    if (!traceTarget.trim()) return flash('请输入目标地址', 'err')
+    if (!traceTarget.trim()) return flash(t('请输入目标地址'), 'err')
     setTraceLoading(true)
     setTraceError(null)
     setTraceReport(null)
@@ -180,7 +181,7 @@ export default function ToolboxView() {
 
   // ---- 端口检测 ----
   const runPort = useCallback(async () => {
-    if (!portHost.trim() || !portNum) return flash('请输入主机与端口', 'err')
+    if (!portHost.trim() || !portNum) return flash(t('请输入主机与端口'), 'err')
     setPortLoading(true)
     setPortError(null)
     setPortResult(null)
@@ -195,7 +196,7 @@ export default function ToolboxView() {
 
   // ---- DNS 查询 ----
   const runNs = useCallback(async () => {
-    if (!nsDomain.trim()) return flash('请输入域名', 'err')
+    if (!nsDomain.trim()) return flash(t('请输入域名'), 'err')
     setNsLoading(true)
     setNsError(null)
     setNsResult(null)
@@ -223,14 +224,14 @@ export default function ToolboxView() {
   }, [])
 
   const flushArp = useCallback(async () => {
-    if (!window.confirm('确认清空本机 ARP 缓存（arp -d *）？该操作需要管理员权限。')) return
+    if (!window.confirm(t('确认清空本机 ARP 缓存（arp -d *）？该操作需要管理员权限。'))) return
     setArpBusy(true)
     try {
       await api.toolboxArpFlush()
-      flash('ARP 缓存已清空')
+      flash(t('ARP 缓存已清空'))
       await runArp()
     } catch (e) {
-      flash(toAppError(e).message || '清空失败', 'err')
+      flash(toAppError(e).message || t('清空失败'), 'err')
     } finally {
       setArpBusy(false)
     }
@@ -260,7 +261,7 @@ export default function ToolboxView() {
       if (raw) {
         const port = Number(raw)
         if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-          flash('端口号不合法', 'err')
+          flash(t('端口号不合法'), 'err')
           return
         }
       }
@@ -275,14 +276,14 @@ export default function ToolboxView() {
 
   const killPid = useCallback(
     async (pid: number) => {
-      if (!window.confirm(`确认结束进程 PID ${pid}？该操作不可撤销。`)) return
+      if (!window.confirm(t('确认结束进程 PID {0}？该操作不可撤销。', pid))) return
       setKillBusy(pid)
       try {
         await api.toolboxKillProcess(pid)
-        flash(`已结束进程 ${pid}`)
+        flash(t('已结束进程 {0}', pid))
         await runNet()
       } catch (e) {
-        flash(toAppError(e).message || '结束进程失败', 'err')
+        flash(tb(toAppError(e).message) || t('结束进程失败'), 'err')
       } finally {
         setKillBusy(null)
       }
@@ -308,9 +309,9 @@ export default function ToolboxView() {
     setFlushBusy(true)
     try {
       await api.toolboxFlushDns()
-      flash('DNS 缓存已刷新')
+      flash(t('DNS 缓存已刷新'))
     } catch (e) {
-      flash(toAppError(e).message || '刷新失败', 'err')
+      flash(toAppError(e).message || t('刷新失败'), 'err')
     } finally {
       setFlushBusy(false)
     }
@@ -327,10 +328,10 @@ export default function ToolboxView() {
       )}
 
       <header className="toolbox__head">
-        <h2>工具箱</h2>
+        <h2>{t('工具箱')}</h2>
         <p>
-          进阶网络排障工具。能自动判断的问题已在「断网诊断」完成；这里提供需要手动查看结果或执行操作的工具。
-          所有命令均在本机静默执行，不会弹出黑色控制台窗口。
+          {t('进阶网络排障工具。能自动判断的问题已在「断网诊断」完成；这里提供需要手动查看结果或执行操作的工具。')}
+          {t('所有命令均在本机静默执行，不会弹出黑色控制台窗口。')}
         </p>
       </header>
 
@@ -342,9 +343,9 @@ export default function ToolboxView() {
               <Icon path={ICONS.ping} />
             </span>
             <div>
-              <h3>持续长 Ping</h3>
+              <h3>{t('持续长 Ping')}</h3>
               <p className="toolbox-card__desc">
-                持续 ping 目标，排查间歇性卡顿与随机丢包。可设置较长时间观察。
+                {t('持续 ping 目标，排查间歇性卡顿与随机丢包。可设置较长时间观察。')}
               </p>
             </div>
           </div>
@@ -353,11 +354,11 @@ export default function ToolboxView() {
               className="toolbox-input"
               value={pingTarget}
               onChange={(e) => setPingTarget(e.target.value)}
-              placeholder="目标 IP 或域名，如 8.8.8.8"
+              placeholder={t('目标 IP 或域名，如 8.8.8.8')}
               disabled={pingRunning}
             />
             <label className="toolbox-range">
-              时长 {pingDuration} 秒
+              {t('时长 {0} 秒', pingDuration)}
               <input
                 type="range"
                 min={10}
@@ -371,44 +372,50 @@ export default function ToolboxView() {
             <div className="toolbox-card__btns">
               {!pingRunning ? (
                 <button className="btn btn--primary" onClick={startPing}>
-                  开始长 Ping
+                  {t('开始长 Ping')}
                 </button>
               ) : (
                 <button className="btn btn--danger" onClick={cancelTask}>
-                  停止
+                  {t('停止')}
                 </button>
               )}
             </div>
           </div>
           {(pingProg || pingReport || pingError) && (
             <div className="toolbox-card__out">
-              {pingError && <div className="toolbox-err">{pingError.message}</div>}
+              {pingError && <div className="toolbox-err">{tb(pingError.message)}</div>}
               {pingProg && (
                 <div className="toolbox-stats">
-                  <span>已发 {pingProg.sent}</span>
-                  <span>收到 {pingProg.received}</span>
-                  <span>丢包 {pingProg.loss}%</span>
-                  <span>最小 {fmtMs(pingProg.min_ms)}</span>
-                  <span>最大 {fmtMs(pingProg.max_ms)}</span>
-                  <span>平均 {pingProg.avg_ms == null ? '—' : `${pingProg.avg_ms} ms`}</span>
-                  <span>抖动 {pingProg.jitter_ms == null ? '—' : `${pingProg.jitter_ms} ms`}</span>
+                  <span>{t('已发 {0}', pingProg.sent)}</span>
+                  <span>{t('收到 {0}', pingProg.received)}</span>
+                  <span>{t('丢包 {0}%', pingProg.loss)}</span>
+                  <span>{t('最小 {0}', fmtMs(pingProg.min_ms))}</span>
+                  <span>{t('最大 {0}', fmtMs(pingProg.max_ms))}</span>
+                  <span>{t('平均 {0}', pingProg.avg_ms == null ? '—' : `${pingProg.avg_ms} ms`)}</span>
+                  <span>{t('抖动 {0}', pingProg.jitter_ms == null ? '—' : `${pingProg.jitter_ms} ms`)}</span>
                 </div>
               )}
               {pingReport && (
                 <div className="toolbox-result">
-                  目标 {pingReport.target}（{pingReport.target_ip}）：{pingReport.received}/
-                  {pingReport.sent} 收到，丢包 {pingReport.loss}%，平均{' '}
-                  {pingReport.avg_ms == null ? '—' : `${pingReport.avg_ms} ms`}，抖动{' '}
-                  {pingReport.jitter_ms == null ? '—' : `${pingReport.jitter_ms} ms`}，
-                  用时 {(pingReport.duration_ms / 1000).toFixed(1)} 秒
-                  {pingReport.cancelled ? '（已手动停止）' : ''}
+                  {t(
+                    '目标 {0}（{1}）：{2}/{3} 收到，丢包 {4}%，平均 {5}，抖动 {6}，用时 {7} 秒',
+                    pingReport.target,
+                    pingReport.target_ip,
+                    pingReport.received,
+                    pingReport.sent,
+                    pingReport.loss,
+                    pingReport.avg_ms == null ? '—' : `${pingReport.avg_ms} ms`,
+                    pingReport.jitter_ms == null ? '—' : `${pingReport.jitter_ms} ms`,
+                    (pingReport.duration_ms / 1000).toFixed(1),
+                  )}
+                  {pingReport.cancelled ? t('（已手动停止）') : ''}
                 </div>
               )}
               {shownSamples.length > 0 && (
                 <div className="toolbox-log" ref={samplesEndRef}>
                   {shownSamples.map((s) => (
                     <div key={s.seq} className={s.ok ? 'toolbox-log__ok' : 'toolbox-log__loss'}>
-                      #{s.seq} {s.ok ? `${s.rtt_ms} ms` : '超时'}
+                      #{s.seq} {s.ok ? `${s.rtt_ms} ms` : t('超时')}
                     </div>
                   ))}
                 </div>
@@ -416,7 +423,7 @@ export default function ToolboxView() {
             </div>
           )}
           <p className="toolbox-card__hint">
-            怎么看：丢包率高或 RTT 波动大（抖动大）说明链路不稳定；全部超时可能是目标禁 ping 或本机出口不通。
+            {t('怎么看：丢包率高或 RTT 波动大（抖动大）说明链路不稳定；全部超时可能是目标禁 ping 或本机出口不通。')}
           </p>
         </section>
 
@@ -427,9 +434,9 @@ export default function ToolboxView() {
               <Icon path={ICONS.route} />
             </span>
             <div>
-              <h3>路由跟踪</h3>
+              <h3>{t('路由跟踪')}</h3>
               <p className="toolbox-card__desc">
-                逐跳显示到目标的路径，第一个全部「*」的跳就是疑似故障点。
+                {t('逐跳显示到目标的路径，第一个全部「*」的跳就是疑似故障点。')}
               </p>
             </div>
           </div>
@@ -438,11 +445,11 @@ export default function ToolboxView() {
               className="toolbox-input"
               value={traceTarget}
               onChange={(e) => setTraceTarget(e.target.value)}
-              placeholder="目标，如 8.8.8.8"
+              placeholder={t('目标，如 8.8.8.8')}
               disabled={traceLoading}
             />
             <label className="toolbox-inline">
-              最大跳数
+              {t('最大跳数')}
               <input
                 className="toolbox-input toolbox-input--sm"
                 type="number"
@@ -454,7 +461,7 @@ export default function ToolboxView() {
               />
             </label>
             <label className="toolbox-inline">
-              每跳超时(ms)
+              {t('每跳超时(ms)')}
               <input
                 className="toolbox-input toolbox-input--sm"
                 type="number"
@@ -468,31 +475,30 @@ export default function ToolboxView() {
             <div className="toolbox-card__btns">
               {traceLoading ? (
                 <button className="btn btn--danger" onClick={cancelTask}>
-                  停止
+                  {t('停止')}
                 </button>
               ) : (
                 <button className="btn btn--primary" onClick={runTrace}>
-                  开始跟踪
+                  {t('开始跟踪')}
                 </button>
               )}
             </div>
           </div>
-          {traceError && <div className="toolbox-err">{traceError.message}</div>}
+          {traceError && <div className="toolbox-err">{tb(traceError.message)}</div>}
           {traceReport && (
             <div className="toolbox-card__out">
               {traceReport.cancelled && (
-                <div className="toolbox-warn">已停止跟踪，以下为已获取的跳数。</div>
+                <div className="toolbox-warn">{t('已停止跟踪，以下为已获取的跳数。')}</div>
               )}
               {traceReport.fault_hop != null && (
                 <div className="toolbox-warn">
-                  疑似故障点：第 {traceReport.fault_hop} 跳起无应答。第 1 跳通常是网关，第 2
-                  跳通常是运营商，断在哪一跳就重点排查哪一段。
+                  {t('疑似故障点：第 {0} 跳起无应答。第 1 跳通常是网关，第 2 跳通常是运营商，断在哪一跳就重点排查哪一段。', traceReport.fault_hop)}
                 </div>
               )}
               <table className="toolbox-table">
                 <thead>
                   <tr>
-                    <th>跳</th>
+                    <th>{t('跳')}</th>
                     <th>RTT1</th>
                     <th>RTT2</th>
                     <th>RTT3</th>
@@ -506,7 +512,7 @@ export default function ToolboxView() {
                       {h.rtts.map((r, i) => (
                         <td key={i}>{r == null ? '*' : `${r} ms`}</td>
                       ))}
-                      <td>{h.ip ?? '请求超时'}</td>
+                      <td>{h.ip ?? t('请求超时')}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -514,7 +520,7 @@ export default function ToolboxView() {
             </div>
           )}
           <p className="toolbox-card__hint">
-            怎么看：正常每跳显示 IP 与三次延迟；某行三次都是「*」说明该跳无应答，是定位故障点的关键。
+            {t('怎么看：正常每跳显示 IP 与三次延迟；某行三次都是「*」说明该跳无应答，是定位故障点的关键。')}
           </p>
         </section>
 
@@ -525,8 +531,8 @@ export default function ToolboxView() {
               <Icon path={ICONS.port} />
             </span>
             <div>
-              <h3>端口检测</h3>
-              <p className="toolbox-card__desc">等价 telnet，检测目标端口是否可达（能 ping 通但打不开网页时常用）。</p>
+              <h3>{t('端口检测')}</h3>
+              <p className="toolbox-card__desc">{t('等价 telnet，检测目标端口是否可达（能 ping 通但打不开网页时常用）。')}</p>
             </div>
           </div>
           <div className="toolbox-card__ctrls">
@@ -534,7 +540,7 @@ export default function ToolboxView() {
               className="toolbox-input"
               value={portHost}
               onChange={(e) => setPortHost(e.target.value)}
-              placeholder="主机，如 8.8.8.8"
+              placeholder={t('主机，如 8.8.8.8')}
               disabled={portLoading}
             />
             <input
@@ -548,24 +554,24 @@ export default function ToolboxView() {
             />
             <div className="toolbox-card__btns">
               <button className="btn btn--primary" onClick={runPort} disabled={portLoading}>
-                {portLoading ? '检测中…' : '检测端口'}
+                {portLoading ? t('检测中…') : t('检测端口')}
               </button>
             </div>
           </div>
-          {portError && <div className="toolbox-err">{portError.message}</div>}
+          {portError && <div className="toolbox-err">{tb(portError.message)}</div>}
           {portResult && (
             <div className="toolbox-card__out">
               <div
                 className={`toolbox-result ${portResult.reachable ? 'result-ok' : 'result-fail'}`}
               >
                 {portResult.reachable
-                  ? `端口可达：${portResult.host}:${portResult.port}（解析到 ${portResult.resolved_ip}），握手 ${portResult.rtt_ms} ms`
-                  : `端口不可达：${portResult.host}:${portResult.port} — ${portResult.reason}`}
+                  ? t('端口可达：{0}:{1}（解析到 {2}），握手 {3} ms', portResult.host, portResult.port, portResult.resolved_ip ?? '—', portResult.rtt_ms ?? '—')
+                  : t('端口不可达：{0}:{1} — {2}', portResult.host, portResult.port, tb(portResult.reason))}
               </div>
             </div>
           )}
           <p className="toolbox-card__hint">
-            怎么看：能 ping 通 IP 但端口不可达，说明端口被防火墙封禁或服务未监听；连接超时多为被拦截，连接拒绝多为端口未开放。
+            {t('怎么看：能 ping 通 IP 但端口不可达，说明端口被防火墙封禁或服务未监听；连接超时多为被拦截，连接拒绝多为端口未开放。')}
           </p>
         </section>
 
@@ -576,8 +582,8 @@ export default function ToolboxView() {
               <Icon path={ICONS.dns} />
             </span>
             <div>
-              <h3>DNS 查询</h3>
-              <p className="toolbox-card__desc">等价 nslookup，排查域名解析故障。可指定 DNS 服务器对比结果。</p>
+              <h3>{t('DNS 查询')}</h3>
+              <p className="toolbox-card__desc">{t('等价 nslookup，排查域名解析故障。可指定 DNS 服务器对比结果。')}</p>
             </div>
           </div>
           <div className="toolbox-card__ctrls">
@@ -585,40 +591,40 @@ export default function ToolboxView() {
               className="toolbox-input"
               value={nsDomain}
               onChange={(e) => setNsDomain(e.target.value)}
-              placeholder="域名，如 www.baidu.com"
+              placeholder={t('域名，如 www.baidu.com')}
               disabled={nsLoading}
             />
             <input
               className="toolbox-input toolbox-input--sm"
               value={nsServer}
               onChange={(e) => setNsServer(e.target.value)}
-              placeholder="DNS 服务器（可空=系统默认）"
+              placeholder={t('DNS 服务器（可空=系统默认）')}
               disabled={nsLoading}
             />
             <div className="toolbox-card__btns">
               <button className="btn btn--primary" onClick={runNs} disabled={nsLoading}>
-                {nsLoading ? '查询中…' : '查询'}
+                {nsLoading ? t('查询中…') : t('查询')}
               </button>
             </div>
           </div>
-          {nsError && <div className="toolbox-err">{nsError.message}</div>}
+          {nsError && <div className="toolbox-err">{tb(nsError.message)}</div>}
           {nsResult && (
             <div className="toolbox-card__out">
               {nsResult.ok ? (
                 <div className="toolbox-result result-ok">
-                  解析成功：{nsResult.domain} → {nsResult.addresses.join(', ')}
-                  {nsResult.server ? `（经 ${nsResult.server}）` : '（系统默认 DNS）'}
-                  {nsResult.rtt_ms != null ? `，耗时 ${nsResult.rtt_ms.toFixed(0)} ms` : ''}
+                  {t('解析成功：{0} → {1}', nsResult.domain, nsResult.addresses.join(', '))}
+                  {nsResult.server ? t('（经 {0}）', nsResult.server) : t('（系统默认 DNS）')}
+                  {nsResult.rtt_ms != null ? t('，耗时 {0} ms', nsResult.rtt_ms.toFixed(0)) : ''}
                 </div>
               ) : (
                 <div className="toolbox-result result-fail">
-                  解析失败：{nsResult.error ?? '未知原因'}
+                  {t('解析失败：{0}', nsResult.error ? tb(nsResult.error) : t('未知原因'))}
                 </div>
               )}
             </div>
           )}
           <p className="toolbox-card__hint">
-            怎么看：系统默认 DNS 解析失败但指定公共 DNS（如 223.5.5.5）成功，说明当前 DNS 服务器有问题，去「DNS 优选」更换即可。
+            {t('怎么看：系统默认 DNS 解析失败但指定公共 DNS（如 223.5.5.5）成功，说明当前 DNS 服务器有问题，去「DNS 优选」更换即可。')}
           </p>
         </section>
 
@@ -629,50 +635,50 @@ export default function ToolboxView() {
               <Icon path={ICONS.arp} />
             </span>
             <div>
-              <h3>ARP 表与冲突</h3>
+              <h3>{t('ARP 表与冲突')}</h3>
               <p className="toolbox-card__desc">
-                查看本机 IP 与 MAC 映射；同一 IP 对应两个不同 MAC 即为地址冲突。
+                {t('查看本机 IP 与 MAC 映射；同一 IP 对应两个不同 MAC 即为地址冲突。')}
               </p>
             </div>
           </div>
           <div className="toolbox-card__ctrls">
             <div className="toolbox-card__btns">
               <button className="btn btn--primary" onClick={runArp} disabled={arpLoading}>
-                {arpLoading ? '读取中…' : '查看 ARP 表'}
+                {arpLoading ? t('读取中…') : t('查看 ARP 表')}
               </button>
               <button
                 className="btn btn--danger"
                 onClick={flushArp}
                 disabled={arpBusy}
-                title="arp -d *，需要管理员权限"
+                title={t('arp -d *，需要管理员权限')}
               >
-                {arpBusy ? '清空中…' : '清空 ARP 缓存'}
+                {arpBusy ? t('清空中…') : t('清空 ARP 缓存')}
               </button>
             </div>
           </div>
-          {arpError && <div className="toolbox-err">{arpError.message}</div>}
+          {arpError && <div className="toolbox-err">{tb(arpError.message)}</div>}
           {arpReport && (
             <div className="toolbox-card__out">
               {arpReport.conflicts.length > 0 ? (
                 <div className="toolbox-warn">
-                  发现 {arpReport.conflicts.length} 处 IP 冲突：
+                  {t('发现 {0} 处 IP 冲突：', arpReport.conflicts.length)}
                   {arpReport.conflicts.map((c) => (
                     <span key={c.ip}>
                       {' '}
                       {c.ip}（{c.macs.join(' / ')}）
                     </span>
                   ))}
-                  。建议先清空缓存，再去交换机定位冲突设备。
+                  {t('。建议先清空缓存，再去交换机定位冲突设备。')}
                 </div>
               ) : (
-                <div className="toolbox-result result-ok">未发现同一 IP 对应多个 MAC 的冲突。</div>
+                <div className="toolbox-result result-ok">{t('未发现同一 IP 对应多个 MAC 的冲突。')}</div>
               )}
               <table className="toolbox-table">
                 <thead>
                   <tr>
-                    <th>IP 地址</th>
-                    <th>MAC 地址</th>
-                    <th>类型</th>
+                    <th>{t('IP 地址')}</th>
+                    <th>{t('MAC 地址')}</th>
+                    <th>{t('类型')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -688,7 +694,7 @@ export default function ToolboxView() {
             </div>
           )}
           <p className="toolbox-card__hint">
-            怎么看：冲突行会高亮。出现冲突时先点「清空 ARP 缓存」，若仍冲突说明局域网内有设备抢占同一 IP，需在交换机上定位。
+            {t('怎么看：冲突行会高亮。出现冲突时先点「清空 ARP 缓存」，若仍冲突说明局域网内有设备抢占同一 IP，需在交换机上定位。')}
           </p>
         </section>
 
@@ -699,35 +705,35 @@ export default function ToolboxView() {
               <Icon path={ICONS.route2} />
             </span>
             <div>
-              <h3>路由表</h3>
-              <p className="toolbox-card__desc">查看本机路由表，重点确认 0.0.0.0/0 默认路由是否存在。</p>
+              <h3>{t('路由表')}</h3>
+              <p className="toolbox-card__desc">{t('查看本机路由表，重点确认 0.0.0.0/0 默认路由是否存在。')}</p>
             </div>
           </div>
           <div className="toolbox-card__ctrls">
             <div className="toolbox-card__btns">
               <button className="btn btn--primary" onClick={runRoute} disabled={routeLoading}>
-                {routeLoading ? '读取中…' : '查看路由表'}
+                {routeLoading ? t('读取中…') : t('查看路由表')}
               </button>
             </div>
           </div>
-          {routeError && <div className="toolbox-err">{routeError.message}</div>}
+          {routeError && <div className="toolbox-err">{tb(routeError.message)}</div>}
           {routeReport && (
             <div className="toolbox-card__out">
               {routeReport.has_default ? (
-                <div className="toolbox-result result-ok">存在 0.0.0.0/0 默认路由（已高亮）。</div>
+                <div className="toolbox-result result-ok">{t('存在 0.0.0.0/0 默认路由（已高亮）。')}</div>
               ) : (
                 <div className="toolbox-warn">
-                  未发现 0.0.0.0/0 默认路由！可尝试以管理员执行：route add 0.0.0.0 mask 0.0.0.0 网关IP
+                  {t('未发现 0.0.0.0/0 默认路由！可尝试以管理员执行：route add 0.0.0.0 mask 0.0.0.0 网关IP')}
                 </div>
               )}
               <table className="toolbox-table">
                 <thead>
                   <tr>
-                    <th>目标</th>
-                    <th>掩码</th>
-                    <th>网关</th>
-                    <th>接口</th>
-                    <th>跃点</th>
+                    <th>{t('目标')}</th>
+                    <th>{t('掩码')}</th>
+                    <th>{t('网关')}</th>
+                    <th>{t('接口')}</th>
+                    <th>{t('跃点')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -745,7 +751,7 @@ export default function ToolboxView() {
             </div>
           )}
           <p className="toolbox-card__hint">
-            怎么看：没有 0.0.0.0 默认路由时只能访问同网段设备，外网必然不通。黄色高亮行即默认路由。
+            {t('怎么看：没有 0.0.0.0 默认路由时只能访问同网段设备，外网必然不通。黄色高亮行即默认路由。')}
           </p>
         </section>
 
@@ -756,9 +762,9 @@ export default function ToolboxView() {
               <Icon path={ICONS.netstat} />
             </span>
             <div>
-              <h3>网络连接（netstat）</h3>
+              <h3>{t('网络连接（netstat）')}</h3>
               <p className="toolbox-card__desc">
-                查看所有连接与监听端口，可按端口过滤定位占用进程并结束；大量 SYN_SENT 疑似中毒。
+                {t('查看所有连接与监听端口，可按端口过滤定位占用进程并结束；大量 SYN_SENT 疑似中毒。')}
               </p>
             </div>
           </div>
@@ -767,14 +773,14 @@ export default function ToolboxView() {
               className="toolbox-input toolbox-input--sm"
               value={nsPort}
               onChange={(e) => setNsPort(e.target.value)}
-              placeholder="按端口过滤（本地或远端，可空）"
+              placeholder={t('按端口过滤（本地或远端，可空）')}
             />
             <select
               className="toolbox-input toolbox-input--sm"
               value={nsState}
               onChange={(e) => setNsState(e.target.value)}
             >
-              <option value="">全部状态</option>
+              <option value="">{t('全部状态')}</option>
               <option value="LISTENING">LISTENING</option>
               <option value="ESTABLISHED">ESTABLISHED</option>
               <option value="SYN_SENT">SYN_SENT</option>
@@ -783,40 +789,40 @@ export default function ToolboxView() {
             </select>
             <div className="toolbox-card__btns">
               <button className="btn btn--primary" onClick={runNet} disabled={netLoading}>
-                {netLoading ? '读取中…' : '查看连接'}
+                {netLoading ? t('读取中…') : t('查看连接')}
               </button>
             </div>
           </div>
-          {netError && <div className="toolbox-err">{netError.message}</div>}
+          {netError && <div className="toolbox-err">{tb(netError.message)}</div>}
           {netReport && (
             <div className="toolbox-card__out">
               {netReport.syn_sent_warn ? (
                 <div className="toolbox-warn">
-                  SYN_SENT 连接 {netReport.syn_sent} 条，数量异常偏多，疑似中病毒，建议尽快查杀！
+                  {t('SYN_SENT 连接 {0} 条，数量异常偏多，疑似中病毒，建议尽快查杀！', netReport.syn_sent)}
                 </div>
               ) : (
                 <div className="toolbox-result result-ok">
-                  SYN_SENT 连接 {netReport.syn_sent} 条，在正常范围内。
+                  {t('SYN_SENT 连接 {0} 条，在正常范围内。', netReport.syn_sent)}
                 </div>
               )}
               <div className="toolbox-table-wrap">
                 <table className="toolbox-table">
                   <thead>
                     <tr>
-                      <th>协议</th>
-                      <th>本地地址</th>
-                      <th>远端地址</th>
-                      <th>状态</th>
+                      <th>{t('协议')}</th>
+                      <th>{t('本地地址')}</th>
+                      <th>{t('远端地址')}</th>
+                      <th>{t('状态')}</th>
                       <th>PID</th>
-                      <th>进程</th>
-                      <th>操作</th>
+                      <th>{t('进程')}</th>
+                      <th>{t('操作')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredEntries.length === 0 ? (
                       <tr>
                         <td colSpan={7} style={{ textAlign: 'center' }}>
-                          无匹配连接
+                          {t('无匹配连接')}
                         </td>
                       </tr>
                     ) : (
@@ -834,7 +840,7 @@ export default function ToolboxView() {
                               onClick={() => killPid(e.pid)}
                               disabled={killBusy === e.pid}
                             >
-                              {killBusy === e.pid ? '结束中…' : '结束进程'}
+                              {killBusy === e.pid ? t('结束中…') : t('结束进程')}
                             </button>
                           </td>
                         </tr>
@@ -846,7 +852,7 @@ export default function ToolboxView() {
             </div>
           )}
           <p className="toolbox-card__hint">
-            怎么看：按端口过滤（本地或远端）可查到谁占用了该端口（最后一列进程名）；大量 SYN_SENT 向外发起连接大概率中病毒，应断网查杀。
+            {t('怎么看：按端口过滤（本地或远端）可查到谁占用了该端口（最后一列进程名）；大量 SYN_SENT 向外发起连接大概率中病毒，应断网查杀。')}
           </p>
         </section>
 
@@ -857,21 +863,21 @@ export default function ToolboxView() {
               <Icon path={ICONS.refresh} />
             </span>
             <div>
-              <h3>刷新 DNS 缓存</h3>
+              <h3>{t('刷新 DNS 缓存')}</h3>
               <p className="toolbox-card__desc">
-                执行 ipconfig /flushdns，清空本机 DNS 解析缓存。换 DNS 或域名解析异常时先刷新一次。
+                {t('执行 ipconfig /flushdns，清空本机 DNS 解析缓存。换 DNS 或域名解析异常时先刷新一次。')}
               </p>
             </div>
           </div>
           <div className="toolbox-card__ctrls">
             <div className="toolbox-card__btns">
               <button className="btn btn--primary" onClick={runFlushDns} disabled={flushBusy}>
-                {flushBusy ? '刷新中…' : '刷新 DNS 缓存'}
+                {flushBusy ? t('刷新中…') : t('刷新 DNS 缓存')}
               </button>
             </div>
           </div>
           <p className="toolbox-card__hint">
-            怎么看：点击后提示成功即完成。若刷新后仍解析异常，用上方「DNS 查询」对比不同 DNS 服务器的结果。
+            {t('怎么看：点击后提示成功即完成。若刷新后仍解析异常，用上方「DNS 查询」对比不同 DNS 服务器的结果。')}
           </p>
         </section>
       </div>

@@ -7,6 +7,7 @@ import {
   type ConnReport,
   type ConnResult,
 } from '../lib/ipc'
+import { t, tb } from '../lib/i18n'
 
 /** 每个站点的探测轮次（与后端一致） */
 const ROUNDS = 5
@@ -75,9 +76,9 @@ function siteDots(result: ConnResult): Dot[] {
   const dots: Dot[] = []
   for (const [index, ms] of result.samples.slice(0, ROUNDS).entries()) {
     if (Number.isFinite(ms) && ms > 0) {
-      dots.push({ tone: dotTone(ms), title: `第 ${index + 1} 轮 · ${Math.round(ms)} ms` })
+      dots.push({ tone: dotTone(ms), title: t('第 {0} 轮 · {1} ms', index + 1, Math.round(ms)) })
     } else {
-      dots.push({ tone: 'fail', title: `第 ${index + 1} 轮 · 超时` })
+      dots.push({ tone: 'fail', title: t('第 {0} 轮 · 超时', index + 1) })
     }
   }
 
@@ -87,10 +88,10 @@ function siteDots(result: ConnResult): Dot[] {
     ? Math.min(ROUNDS - dots.length, lossRound)
     : ROUNDS - dots.length
   for (let i = 0; i < failed; i += 1) {
-    dots.push({ tone: 'fail', title: `第 ${dots.length + 1} 轮 · 超时` })
+    dots.push({ tone: 'fail', title: t('第 {0} 轮 · 超时', dots.length + 1) })
   }
   while (dots.length < ROUNDS) {
-    dots.push({ tone: 'idle', title: '无采样' })
+    dots.push({ tone: 'idle', title: t('无采样') })
   }
   return dots
 }
@@ -99,7 +100,7 @@ function failedReason(result: ConnResult): string | undefined {
   if (result.error) return result.error
   if (result.reachable) return undefined
   if (result.status) return `HTTP ${result.status}`
-  return '连接超时或无响应'
+  return t('连接超时或无响应')
 }
 
 function ConnRow({ result }: { result: ConnResult }) {
@@ -107,9 +108,9 @@ function ConnRow({ result }: { result: ConnResult }) {
   const median =
     result.reachable && result.median_ms != null ? Math.round(result.median_ms) : null
   return (
-    <li className={`conn-row${result.reachable ? '' : ' is-down'}`} title={failedReason(result)}>
+    <li className={`conn-row${result.reachable ? '' : ' is-down'}`} title={failedReason(result) ? tb(failedReason(result)!) : undefined}>
       <span className="conn-row__name">
-        <span className="conn-row__label">{result.name}</span>
+        <span className="conn-row__label">{tb(result.name)}</span>
         <span className="conn-row__host">{result.host}</span>
       </span>
       <span className="conn-dots">
@@ -122,7 +123,7 @@ function ConnRow({ result }: { result: ConnResult }) {
         ))}
       </span>
       <span className={`conn-ms${median == null ? ' conn-ms--down' : ''}`}>
-        {median == null ? '超时' : `${median} ms`}
+        {median == null ? t('超时') : `${median} ms`}
       </span>
     </li>
   )
@@ -248,14 +249,14 @@ export default function ConnectivityView() {
   }, [results, report, running])
 
   const statusText = error
-    ? '测试失败，请查看错误信息后重试'
+    ? t('测试失败，请查看错误信息后重试')
     : running
-      ? `正在探测 ${total} 个站点，已完成 ${completed} 个`
+      ? t('正在探测 {0} 个站点，已完成 {1} 个', total, completed)
       : report
         ? report.cancelled
-          ? `已取消，保留 ${results.length} 个已完成结果`
-          : `完成：${reachableCount}/${total} 个站点可达`
-        : '待测试'
+          ? t('已取消，保留 {0} 个已完成结果', results.length)
+          : t('完成：{0}/{1} 个站点可达', reachableCount, total)
+        : t('待测试')
 
   return (
     <div className="conn-view">
@@ -264,33 +265,33 @@ export default function ConnectivityView() {
           <div className="conn-hero__main">
             <div className="conn-hero__title">
               {ICON_HUB}
-              连通性总览
+              {t('连通性总览')}
               {report && (
                 <span className="diag-hero__time">
-                  耗时 {(report.duration_ms / 1000).toFixed(1)} s
+                  {t('耗时 {0} s', (report.duration_ms / 1000).toFixed(1))}
                 </span>
               )}
-              {report?.cancelled && <span className="badge badge--warn">已取消</span>}
+              {report?.cancelled && <span className="badge badge--warn">{t('已取消')}</span>}
             </div>
 
             <div className="conn-stats">
               <div className="conn-stat">
-                <span className="conn-stat__label">可达</span>
+                <span className="conn-stat__label">{t('可达')}</span>
                 <span className="conn-stat__value">
                   {reachableCount}
                   <span className="conn-stat__unit">/ {total}</span>
                 </span>
               </div>
               <div className="conn-stat">
-                <span className="conn-stat__label">平均延迟</span>
+                <span className="conn-stat__label">{t('平均延迟')}</span>
                 <span className="conn-stat__value">
                   {avgMs == null ? '—' : Math.round(avgMs)}
                   <span className="conn-stat__unit">ms</span>
                 </span>
               </div>
               <div className="conn-stat">
-                <span className="conn-stat__label">评级</span>
-                <span className={`conn-rating conn-rating--${rating.tone}`}>{rating.label}</span>
+                <span className="conn-stat__label">{t('评级')}</span>
+                <span className={`conn-rating conn-rating--${rating.tone}`}>{t(rating.label)}</span>
               </div>
             </div>
 
@@ -300,7 +301,7 @@ export default function ConnectivityView() {
                   <div className="diag-progress__fill" style={{ width: `${percent}%` }} />
                 </div>
                 <span className="diag-progress__text">
-                  {completed}/{total} 已完成 · 已用 {elapsedSec} s
+                  {t('{0}/{1} 已完成 · 已用 {2} s', completed, total, elapsedSec)}
                 </span>
               </div>
             )}
@@ -311,11 +312,11 @@ export default function ConnectivityView() {
           <div className="conn-hero__actions">
             {running ? (
               <button className="btn btn--ghost" onClick={cancel} disabled={cancelling}>
-                {cancelling ? '正在取消…' : '取消'}
+                {cancelling ? t('正在取消…') : t('取消')}
               </button>
             ) : (
               <button className="btn btn--primary" onClick={start}>
-                {hasRun ? '重新测试' : '开始测试'}
+                {hasRun ? t('重新测试') : t('开始测试')}
               </button>
             )}
           </div>
@@ -333,25 +334,25 @@ export default function ConnectivityView() {
       {groups.map((group) => (
         <section className="panel conn-group" key={group.name}>
           <div className="panel__head">
-            <div className="conn-group__name">{group.name}</div>
+            <div className="conn-group__name">{t(group.name)}</div>
             <div className="conn-group__meta">
               {report ? (
                 <>
                   <span>
-                    可达 <strong>{group.reachable}</strong>/{group.rows.length}
+                    {t('可达')} <strong>{group.reachable}</strong>/{group.rows.length}
                   </span>
                   <span className="conn-group__sep">·</span>
                   <span>
-                    平均 <strong>{group.avg == null ? '—' : `${Math.round(group.avg)} ms`}</strong>
+                    {t('平均')} <strong>{group.avg == null ? '—' : `${Math.round(group.avg)} ms`}</strong>
                   </span>
                 </>
               ) : (
                 <>
                   <span>
-                    可达 <strong>{group.reachable}</strong>
+                    {t('可达')} <strong>{group.reachable}</strong>
                   </span>
                   <span className="conn-group__sep">·</span>
-                  <span>{group.rows.length > 0 ? '探测中' : '等待结果'}</span>
+                  <span>{group.rows.length > 0 ? t('探测中') : t('等待结果')}</span>
                 </>
               )}
             </div>
@@ -364,7 +365,7 @@ export default function ConnectivityView() {
                   <div className="skeleton conn-skel" />
                 </>
               ) : (
-                <div className="conn-group__empty">该分组暂无结果</div>
+                <div className="conn-group__empty">{t('该分组暂无结果')}</div>
               )
             ) : (
               <ul className="conn-list">
@@ -380,14 +381,14 @@ export default function ConnectivityView() {
       {!running && !report && results.length === 0 && (
         <section className="panel">
           <div className="panel__head">
-            <div className="panel__title">分组站点</div>
-            <span className="overview-lower__count">待测试</span>
+            <div className="panel__title">{t('分组站点')}</div>
+            <span className="overview-lower__count">{t('待测试')}</span>
           </div>
           <div className="panel__body">
             <div className="empty">
-              <div className="empty__title">尚未开始测试</div>
+              <div className="empty__title">{t('尚未开始测试')}</div>
               <div className="empty__hint">
-                将按中国、日本、美国、全球分组探测国内外常用服务的可达性：每个站点多轮往返测试，统计中位数延迟与丢包情况，并在结果中标注失败原因。
+                {t('将按中国、日本、美国、全球分组探测国内外常用服务的可达性：每个站点多轮往返测试，统计中位数延迟与丢包情况，并在结果中标注失败原因。')}
               </div>
             </div>
           </div>

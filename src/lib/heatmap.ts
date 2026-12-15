@@ -1,4 +1,5 @@
 import type { LinkTestDirection } from './ipc'
+import { t } from './i18n'
 
 export type HeatmapLayer = 'rssi' | 'upload' | 'download' | 'none'
 
@@ -191,7 +192,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('图片加载失败'))
+    image.onerror = () => reject(new Error(t('图片加载失败')))
     image.src = src
   })
 }
@@ -214,7 +215,7 @@ export async function downscaleImage(file: File, maxSide = 2000): Promise<Loaded
     canvas.width = width
     canvas.height = height
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('无法创建图片画布')
+    if (!context) throw new Error(t('无法创建图片画布'))
     context.drawImage(image, 0, 0, width, height)
     const jpeg = /jpe?g/i.test(file.type) || /\.jpe?g$/i.test(file.name)
     const dataUrl = canvas.toDataURL(jpeg ? 'image/jpeg' : 'image/png', 0.85)
@@ -262,9 +263,9 @@ function drawExportTitle(
   context.textAlign = 'left'
   context.textBaseline = 'top'
   context.font = `600 ${titleSize}px "Microsoft YaHei UI", sans-serif`
-  const title = 'NETVORO · Wi-Fi 覆盖热力图'
+  const title = t('NETVORO · Wi-Fi 覆盖热力图')
   const titleWidth = context.measureText(title).width
-  const subtitle = `${EXPORT_LAYER_TITLES[layer]} · ${project.points.length} 个点位 · ${exportTimestamp(now)}`
+  const subtitle = t('{0} · {1} 个点位 · {2}', t(EXPORT_LAYER_TITLES[layer]), project.points.length, exportTimestamp(now))
   context.font = `400 ${subSize}px "Microsoft YaHei UI", sans-serif`
   const subtitleWidth = context.measureText(subtitle).width
   const boxWidth = Math.max(titleWidth, subtitleWidth) + pad * 2
@@ -447,12 +448,12 @@ export function renderHeatmapPng(
   const { layer, image, bandwidth } = options
   const width = project.image_width
   const height = project.image_height
-  if (width <= 0 || height <= 0) throw new Error('户型图尺寸无效，无法导出')
+  if (width <= 0 || height <= 0) throw new Error(t('户型图尺寸无效，无法导出'))
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('无法创建导出画布')
+  if (!context) throw new Error(t('无法创建导出画布'))
   context.drawImage(image, 0, 0, width, height)
   const scale = Math.max(0.6, width / 900)
 

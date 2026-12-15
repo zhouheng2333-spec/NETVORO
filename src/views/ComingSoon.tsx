@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 export default function ComingSoon({
   title,
   points,
@@ -19,9 +20,9 @@ export default function ComingSoon({
             <circle cx="12" cy="12" r="3.2" stroke="currentColor" strokeWidth="1.6" />
           </svg>
         </div>
-        <div className="coming-soon__title">{title} · 即将上线</div>
+        <div className="coming-soon__title">{t('{0} · 即将上线', title)}</div>
         <div className="coming-soon__text">
-          该模块已在规格文档中定义，尚未实现。当前版本聚焦 DNS 优选与系统写入。
+          {t('该模块已在规格文档中定义，尚未实现。当前版本聚焦 DNS 优选与系统写入。')}
         </div>
         <div className="dns-chips" style={{ justifyContent: 'center' }}>
           {points.map((p) => (

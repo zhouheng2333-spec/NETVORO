@@ -7,6 +7,7 @@ import {
   type NatProgress,
   type NatReport,
 } from '../lib/ipc'
+import { t, tb } from '../lib/i18n'
 
 interface Props {
   adapterId: string | null
@@ -144,20 +145,20 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
           <div className="nat-hero__text">
             <div className="nat-hero__title">
               {ICON_GLOBE}
-              NAT 环境检测
+              {t('NAT 环境检测')}
               {report && (
                 <span className="diag-hero__time">
-                  耗时 {report.duration_ms} ms · {TYPE_HINT[report.nat_type] ?? report.nat_type}
+                  {t('耗时 {0} ms · {1}', report.duration_ms, t(TYPE_HINT[report.nat_type] ?? report.nat_type))}
                 </span>
               )}
             </div>
             <div className="nat-hero__sub">
               {adapterName ? (
                 <>
-                  经由 <strong>{adapterName}</strong> 向公共 STUN 服务器探测映射地址与过滤行为
+                  {t('经由')} <strong>{tb(adapterName)}</strong> {t('向公共 STUN 服务器探测映射地址与过滤行为')}
                 </>
               ) : (
-                '未检测到活动网卡，检测可能无法完成'
+                t('未检测到活动网卡，检测可能无法完成')
               )}
             </div>
 
@@ -167,7 +168,7 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
                   <div className="diag-progress__fill" style={{ width: `${percent}%` }} />
                 </div>
                 <span className="diag-progress__text">
-                  {completed}/{total} 项完成
+                  {t('{0}/{1} 项完成', completed, total)}
                 </span>
               </div>
             )}
@@ -175,15 +176,15 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
             {(localAddr || publicAddr) && (
               <div className="nat-cards">
                 <div className="nat-card">
-                  <div className="nat-card__label">本机出口</div>
+                  <div className="nat-card__label">{t('本机出口')}</div>
                   <div className="nat-card__value">{localAddr ?? '—'}</div>
-                  <div className="nat-card__hint">UDP 套接字绑定地址</div>
+                  <div className="nat-card__hint">{t('UDP 套接字绑定地址')}</div>
                 </div>
                 <div className="nat-card">
-                  <div className="nat-card__label">公网映射</div>
+                  <div className="nat-card__label">{t('公网映射')}</div>
                   <div className="nat-card__value">{publicAddr ?? '—'}</div>
                   <div className="nat-card__hint">
-                    {report?.cgnat ? '运营商级 NAT 地址' : 'STUN 观测到的外部地址'}
+                    {report?.cgnat ? t('运营商级 NAT 地址') : t('STUN 观测到的外部地址')}
                   </div>
                 </div>
               </div>
@@ -192,16 +193,16 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
             {report && (
               <div className="nat-flags">
                 <span className={`badge${report.cgnat ? ' badge--warn' : ' badge--ok'}`}>
-                  {report.cgnat ? 'CGNAT 100.64/10' : '非 CGNAT'}
+                  {report.cgnat ? 'CGNAT 100.64/10' : t('非 CGNAT')}
                 </span>
                 <span className={`badge${report.port_preserved ? ' badge--ok' : ' badge--muted'}`}>
-                  端口{report.port_preserved ? '保持' : '转换'}
+                  {t('端口')}{report.port_preserved ? t('保持') : t('转换')}
                 </span>
                 <span className={`badge${report.mapping_consistent ? ' badge--ok' : ' badge--warn'}`}>
-                  映射{report.mapping_consistent ? '一致' : '随目标变化'}
+                  {t('映射')}{report.mapping_consistent ? t('一致') : t('随目标变化')}
                 </span>
-                <span className="badge badge--muted">{serverCount || 1} 台服务器</span>
-                {report.local_private && <span className="badge badge--muted">私有出口</span>}
+                <span className="badge badge--muted">{t('{0} 台服务器', serverCount || 1)}</span>
+                {report.local_private && <span className="badge badge--muted">{t('私有出口')}</span>}
               </div>
             )}
           </div>
@@ -209,11 +210,11 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
           <div className="nat-hero__actions">
             {running ? (
               <button className="btn btn--ghost" onClick={cancel} disabled={cancelling}>
-                {cancelling ? '正在停止…' : '停止检测'}
+                {cancelling ? t('正在停止…') : t('停止检测')}
               </button>
             ) : (
               <button className="btn btn--primary" onClick={start}>
-                开始检测
+                {t('开始检测')}
               </button>
             )}
           </div>
@@ -221,8 +222,8 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
         {error && (
           <div className="error-bar" style={{ marginBottom: 14 }}>
             <div>
-              <div>{error.message}</div>
-              {error.detail && <div className="error-bar__detail">{error.detail}</div>}
+              <div>{tb(error.message)}</div>
+              {error.detail && <div className="error-bar__detail">{tb(error.detail)}</div>}
             </div>
           </div>
         )}
@@ -236,81 +237,83 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
                 {stateIcon(report.severity === 'ok' ? 'ok' : report.severity === 'warn' ? 'warn' : 'fail')}
               </span>
               <div>
-                <div className="verdict__title">{report.type_label}</div>
-                <div className="verdict__detail">{report.detail}</div>
+                <div className="verdict__title">{tb(report.type_label)}</div>
+                <div className="verdict__detail">{tb(report.detail)}</div>
               </div>
             </div>
             {report.cgnat && (
               <div className="nat-cgnat">
                 <span className="nat-cgnat__icon">{ICON_WARN}</span>
                 <div>
-                  <div className="nat-cgnat__title">运营商级 NAT（CGNAT）</div>
+                  <div className="nat-cgnat__title">{t('运营商级 NAT（CGNAT）')}</div>
                   <div className="nat-cgnat__desc">
-                    公网侧地址落在 100.64.0.0/10，运营商侧已做一次 NAT，路由器端口映射不会生效；需向运营商申请公网
-                    IP 或改用 IPv6。
+                    {t('公网侧地址落在 100.64.0.0/10，运营商侧已做一次 NAT，路由器端口映射不会生效；需向运营商申请公网')}
+                    {t('IP 或改用 IPv6。')}
                   </div>
                 </div>
               </div>
             )}
             <div className="nat-basis">
               <div className="nat-basis__item">
-                <div className="nat-basis__label">映射一致性</div>
+                <div className="nat-basis__label">{t('映射一致性')}</div>
                 <div
                   className={`nat-basis__value nat-basis__value--${
                     crossChecked ? (report.mapping_consistent ? 'ok' : 'fail') : 'skip'
                   }`}
                 >
-                  {crossChecked ? (report.mapping_consistent ? '一致' : '随目标变化') : '未交叉验证'}
+                  {crossChecked ? (report.mapping_consistent ? t('一致') : t('随目标变化')) : t('未交叉验证')}
                 </div>
                 <div className="nat-basis__hint">
                   {crossChecked
-                    ? `${serverCount} 台服务器返回${report.mapping_consistent ? '同一映射' : '不同映射'}`
-                    : '可用服务器不足 2 台，无法比对映射'}
+                    ? (report.mapping_consistent
+                        ? t('{0} 台服务器返回同一映射', serverCount)
+                        : t('{0} 台服务器返回不同映射', serverCount))
+                    : t('可用服务器不足 2 台，无法比对映射')}
                 </div>
               </div>
               <div className="nat-basis__item">
-                <div className="nat-basis__label">端口保持</div>
+                <div className="nat-basis__label">{t('端口保持')}</div>
                 <div
                   className={`nat-basis__value nat-basis__value--${report.port_preserved ? 'ok' : 'warn'}`}
                 >
-                  {report.port_preserved ? '保持' : '已转换'}
+                  {report.port_preserved ? t('保持') : t('已转换')}
                 </div>
                 <div className="nat-basis__hint">
                   {report.local_port ?? '?'} → {report.public_port ?? '?'}
                 </div>
               </div>
               <div className="nat-basis__item">
-                <div className="nat-basis__label">过滤行为</div>
+                <div className="nat-basis__label">{t('过滤行为')}</div>
                 <div className={`nat-basis__value nat-basis__value--${filterStateTone(filterState)}`}>
-                  {FILTER_LABEL[filterState] ?? '未获得有效结论'}
+                  {t(FILTER_LABEL[filterState] ?? '未获得有效结论')}
                 </div>
                 <div className="nat-basis__hint">
                   {report.filter_supported === false
-                    ? '候选服务器均未实现 CHANGE-REQUEST'
+                    ? t('候选服务器均未实现 CHANGE-REQUEST')
                     : report.filter_supported
-                      ? '已由支持该属性的服务器验证'
-                      : '无 CHANGE-REQUEST 证据'}
+                      ? t('已由支持该属性的服务器验证')
+                      : t('无 CHANGE-REQUEST 证据')}
                 </div>
               </div>
             </div>
             <div className="verdict__suggestion">
-              <span className="verdict__label">建议</span>
-              {report.suggestion}
+              <span className="verdict__label">{t('建议')}</span>
+              {tb(report.suggestion)}
             </div>
             {report.evidence.length > 0 && (
               <ul className="verdict__evidence">
                 {report.evidence.map((line) => (
-                  <li key={line}>{line}</li>
+                  <li key={line}>{tb(line)}</li>
                 ))}
               </ul>
             )}
             {report.severity === 'error' && (
               <div className="verdict__actions">
                 <button className="btn btn--ghost" onClick={() => onNavigate('diagnose')}>
-                  去断网诊断
+                  {t('去断网诊断')}
                 </button>
                 <button className="btn btn--ghost" onClick={start}>
-                  重新检测
+                  {t('重新检测')}
                 </button>
               </div>
             )}
@@ -320,18 +323,18 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
 
       <section className="panel">
         <div className="panel__head">
-          <div className="panel__title">探测明细</div>
+          <div className="panel__title">{t('探测明细')}</div>
           <span className="overview-lower__count">
-            {running ? '检测中' : report ? '已完成' : '待检测'}
+            {running ? t('检测中') : report ? t('已完成') : t('待检测')}
           </span>
         </div>
         <div className="panel__body">
           {tests.length === 0 ? (
             <div className="empty">
-              <div className="empty__title">尚未检测</div>
+              <div className="empty__title">{t('尚未检测')}</div>
               <div className="empty__hint">
-                将依次测试：UDP 出站、STUN 服务器可达、映射地址、多服务器映射一致性、CHANGE-REQUEST
-                过滤行为。
+                {t('将依次测试：UDP 出站、STUN 服务器可达、映射地址、多服务器映射一致性、CHANGE-REQUEST')}
+                {t('过滤行为。')}
               </div>
             </div>
           ) : (
@@ -339,8 +342,8 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
               {tests.map((test) => (
                 <li className={`diag-step diag-step--${test.state}`} key={test.key}>
                   <span className="diag-step__dot">{stateIcon(test.state)}</span>
-                  <span className="diag-step__label">{test.label}</span>
-                  <span className="diag-step__detail">{test.detail}</span>
+                  <span className="diag-step__label">{tb(test.label)}</span>
+                  <span className="diag-step__detail">{tb(test.detail)}</span>
                   <span className="diag-step__time" />
                 </li>
               ))}

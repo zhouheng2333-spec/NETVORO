@@ -25,6 +25,7 @@ import {
   type HeatmapPoint,
   type HeatmapProject,
 } from '../lib/heatmap'
+import { t, tb } from '../lib/i18n'
 
 type Mode = 'add' | 'calibrate' | 'view'
 
@@ -277,7 +278,7 @@ export default function HeatmapView() {
       context.fillStyle = '#8fa1b8'
       context.font = '13px sans-serif'
       context.textAlign = 'center'
-      context.fillText('图片载入中…', cssWidth / 2, cssHeight / 2)
+      context.fillText(t('图片载入中…'), cssWidth / 2, cssHeight / 2)
       context.textAlign = 'start'
     }
 
@@ -389,9 +390,9 @@ export default function HeatmapView() {
       context.textAlign = 'left'
       context.textBaseline = 'bottom'
       context.fillStyle = '#38e1ff'
-      context.fillText('起点', ax + 9, ay - 8)
+      context.fillText(t('起点'), ax + 9, ay - 8)
       if (calibB) {
-        context.fillText('终点', calibB.x * cssWidth + 9, calibB.y * cssHeight - 8)
+        context.fillText(t('终点'), calibB.x * cssWidth + 9, calibB.y * cssHeight - 8)
       }
       context.restore()
     }
@@ -473,7 +474,7 @@ export default function HeatmapView() {
       } catch (error) {
         const message = toAppError(error).message
         updatePoint(pointId, { bandwidth_error: message })
-        flash(`点位测速失败：${message}`, 'err')
+        flash(t('点位测速失败：{0}', message), 'err')
       } finally {
         setBusyPoint(null)
         setTestProgress(null)
@@ -495,7 +496,7 @@ export default function HeatmapView() {
           y,
           rssi,
           signal: info?.signal ?? 0,
-          ssid: info?.ssid ?? '手动',
+          ssid: info?.ssid ?? t('手动'),
           bssid: info?.bssid ?? '',
           upload_mbps: null,
           download_mbps: null,
@@ -508,9 +509,9 @@ export default function HeatmapView() {
         )
         setSelectedId(point.id)
         if (!info) {
-          flash('未能读取 Wi-Fi，已添加点位，请手动填写 dBm', 'err')
+          flash(t('未能读取 Wi-Fi，已添加点位，请手动填写 dBm'), 'err')
         } else {
-          flash(`已采集 ${Math.round(rssi)} dBm`, 'ok')
+          flash(t('已采集 {0} dBm', Math.round(rssi)), 'ok')
         }
         if (link.host && link.port) {
           await runBandwidthForPoint(point.id, link)
@@ -585,7 +586,7 @@ export default function HeatmapView() {
       if (
         project &&
         project.points.length > 0 &&
-        !window.confirm('导入新的户型图会清空当前点位与标定，继续？')
+        !window.confirm(t('导入新的户型图会清空当前点位与标定，继续？'))
       ) {
         return
       }
@@ -605,7 +606,7 @@ export default function HeatmapView() {
         setCalibB(null)
         setLayer('rssi')
         setMode('calibrate')
-        flash('户型图已导入，请点两下标注一段实际长度为它定比例', 'ok')
+        flash(t('户型图已导入，请点两下标注一段实际长度为它定比例'), 'ok')
       } catch (error) {
         flash(toAppError(error).message, 'err')
       }
@@ -615,19 +616,19 @@ export default function HeatmapView() {
 
   const applyCalibration = useCallback(() => {
     if (!project || !calibA || !calibB) {
-      flash('请先在图上点选两点', 'err')
+      flash(t('请先在图上点选两点'), 'err')
       return
     }
     const meters = Number(calibMeters)
     if (!Number.isFinite(meters) || meters <= 0) {
-      flash('请输入有效的实际长度（米）', 'err')
+      flash(t('请输入有效的实际长度（米）'), 'err')
       return
     }
     const dx = (calibB.x - calibA.x) * project.image_width
     const dy = (calibB.y - calibA.y) * project.image_height
     const pixels = Math.hypot(dx, dy)
     if (pixels < 8) {
-      flash('两点距离太近，请重新标定', 'err')
+      flash(t('两点距离太近，请重新标定'), 'err')
       return
     }
     const pxPerMeter = pixels / meters
@@ -635,13 +636,13 @@ export default function HeatmapView() {
     setCalibA(null)
     setCalibB(null)
     setMode('add')
-    flash(`比例已设为 ${pxPerMeter.toFixed(1)} px/m`, 'ok')
+    flash(t('比例已设为 {0} px/m', pxPerMeter.toFixed(1)), 'ok')
   }, [project, calibA, calibB, calibMeters, flash])
 
   const linkNow = useCallback(async () => {
     const trimmed = link.code.trim()
     if (!/^\d{6}$/.test(trimmed)) {
-      setLinkError('请输入对端「链路实测」显示的服务端连接码（6 位数字）')
+      setLinkError(t('请输入对端「链路实测」显示的服务端连接码（6 位数字）'))
       return
     }
     setLinkBusy(true)
@@ -649,7 +650,7 @@ export default function HeatmapView() {
     try {
       const found = await api.linktestDiscover(Number(trimmed))
       setLink((previous) => ({ ...previous, host: found.host, port: found.port }))
-      flash(`已联动 ${found.host}:${found.port}`, 'ok')
+      flash(t('已联动 {0}:{1}', found.host, found.port), 'ok')
     } catch (error) {
       setLink((previous) => ({ ...previous, host: null, port: null }))
       setLinkError(toAppError(error).message)
@@ -664,7 +665,7 @@ export default function HeatmapView() {
       (point) => point.upload_mbps == null && point.download_mbps == null,
     )
     if (targets.length === 0) {
-      flash('所有点位都已有带宽数据', 'ok')
+      flash(t('所有点位都已有带宽数据'), 'ok')
       return
     }
     batchRef.current = true
@@ -693,11 +694,11 @@ export default function HeatmapView() {
         updatePoint(pointId, {
           rssi,
           signal: info?.signal ?? 0,
-          ssid: info?.ssid ?? '手动',
+          ssid: info?.ssid ?? t('手动'),
           bssid: info?.bssid ?? '',
           measured_at: Date.now(),
         })
-        flash(`已重新采样 ${Math.round(rssi)} dBm`, 'ok')
+        flash(t('已重新采样 {0} dBm', Math.round(rssi)), 'ok')
       } finally {
         setBusyPoint(null)
       }
@@ -726,7 +727,7 @@ export default function HeatmapView() {
 
   const clearProject = useCallback(() => {
     if (!project) return
-    if (!window.confirm('清空当前户型图与所有点位？')) return
+    if (!window.confirm(t('清空当前户型图与所有点位？'))) return
     setProject(null)
     setSelectedId(null)
     setCalibA(null)
@@ -756,9 +757,9 @@ export default function HeatmapView() {
         bandwidth,
       })
       const saved = await api.heatmapExport(data, exportFileName())
-      flash(`已导出：${saved}`, 'ok')
+      flash(t('已导出：{0}', saved), 'ok')
     } catch (error) {
-      flash(`导出失败：${toAppError(error).message}`, 'err')
+      flash(t('导出失败：{0}', toAppError(error).message), 'err')
     } finally {
       setExporting(false)
     }
@@ -779,7 +780,7 @@ export default function HeatmapView() {
 
       <header className="heatmap__head">
         <p>
-          导入户型图，标定比例后走动采点；支持联动链路实测记录每个点位的真实上下行带宽。
+          {t('导入户型图，标定比例后走动采点；支持联动链路实测记录每个点位的真实上下行带宽。')}
         </p>
         <div className="heatmap__head-meta">
           {liveWifi ? (
@@ -790,7 +791,7 @@ export default function HeatmapView() {
           ) : (
             <span className="chip chip--warn" title={wifiError ?? undefined}>
               <span className="chip__dot" />
-              {wifiError ? 'Wi-Fi 不可用' : '读取中…'}
+              {wifiError ? t('Wi-Fi 不可用') : t('读取中…')}
             </span>
           )}
           <button
@@ -799,14 +800,14 @@ export default function HeatmapView() {
             onClick={() => void exportImage()}
             disabled={!project || exporting}
           >
-            {exporting ? '导出中…' : '导出图片'}
+            {exporting ? t('导出中…') : t('导出图片')}
           </button>
           <button
             type="button"
             className="btn btn--primary"
             onClick={() => fileInputRef.current?.click()}
           >
-            导入户型图
+            {t('导入户型图')}
           </button>
           <input
             ref={fileInputRef}
@@ -823,7 +824,7 @@ export default function HeatmapView() {
       <div className="heatmap__layout">
         <section className="panel heatmap__canvas-panel">
           <div className="heatmap-toolbar">
-            <div className="heatmap-segmented" role="group" aria-label="模式">
+            <div className="heatmap-segmented" role="group" aria-label={t('模式')}>
               {(Object.keys(MODE_LABELS) as Mode[]).map((value) => (
                 <button
                   key={value}
@@ -832,12 +833,12 @@ export default function HeatmapView() {
                   aria-pressed={mode === value}
                   onClick={() => setMode(value)}
                 >
-                  {MODE_LABELS[value]}
+                  {t(MODE_LABELS[value])}
                 </button>
               ))}
             </div>
             <label className="heatmap-select">
-              图层
+              {t('图层')}
               <select
                 className="toolbox-input toolbox-input--sm"
                 value={layer}
@@ -845,7 +846,7 @@ export default function HeatmapView() {
               >
                 {(Object.keys(LAYER_LABELS) as HeatmapLayer[]).map((value) => (
                   <option key={value} value={value}>
-                    {LAYER_LABELS[value]}
+                    {t(LAYER_LABELS[value])}
                   </option>
                 ))}
               </select>
@@ -856,7 +857,7 @@ export default function HeatmapView() {
               onClick={undoLastPoint}
               disabled={!project || project.points.length === 0}
             >
-              撤销上一个
+              {t('撤销上一个')}
             </button>
             <button
               type="button"
@@ -864,14 +865,14 @@ export default function HeatmapView() {
               onClick={clearProject}
               disabled={!project}
             >
-              清空
+              {t('清空')}
             </button>
             {project && (
               <span className="heatmap-count">
-                {project.points.length} 个点位
+                {t('{0} 个点位', project.points.length)}
                 {project.px_per_meter
                   ? ` · ${project.px_per_meter.toFixed(1)} px/m`
-                  : ' · 未标定比例'}
+                  : t(' · 未标定比例')}
               </span>
             )}
           </div>
@@ -880,10 +881,10 @@ export default function HeatmapView() {
             <div className="heatmap-calib">
               <span>
                 {calibA && !calibB
-                  ? '再点第二个点，形成一段已知长度的墙'
+                  ? t('再点第二个点，形成一段已知长度的墙')
                   : calibA && calibB
-                    ? '输入这段墙的实际长度'
-                    : '在户型图上点选一段已知长度的墙（两点）'}
+                    ? t('输入这段墙的实际长度')
+                    : t('在户型图上点选一段已知长度的墙（两点）')}
               </span>
               <input
                 className="toolbox-input toolbox-input--sm"
@@ -892,16 +893,16 @@ export default function HeatmapView() {
                 step={0.1}
                 value={calibMeters}
                 onChange={(event) => setCalibMeters(event.target.value)}
-                aria-label="实际长度（米）"
+                aria-label={t('实际长度（米）')}
               />
-              <span>米</span>
+              <span>{t('米')}</span>
               <button
                 type="button"
                 className="btn btn--primary btn--sm"
                 onClick={applyCalibration}
                 disabled={!calibA || !calibB}
               >
-                确定比例
+                {t('确定比例')}
               </button>
             </div>
           )}
@@ -920,7 +921,7 @@ export default function HeatmapView() {
                 {layer !== 'none' && project.points.length > 0 && (
                   <div className="heatmap-legend">
                     <span className="heatmap-legend__title">
-                      {layer === 'rssi' ? '信号强度 (dBm)' : `${LAYER_LABELS[layer]} (Mbps)`}
+                      {layer === 'rssi' ? t('信号强度 (dBm)') : `${t(LAYER_LABELS[layer])} (Mbps)`}
                     </span>
                     <div
                       className="heatmap-legend__bar"
@@ -951,21 +952,21 @@ export default function HeatmapView() {
                 {busyPoint && (
                   <div className="heatmap-busy">
                     {busyPoint === 'new'
-                      ? '正在采样…'
-                      : testProgress?.message || '正在为点位测速…'}
+                      ? t('正在采样…')
+                      : testProgress?.message || t('正在为点位测速…')}
                   </div>
                 )}
               </>
             ) : (
               <div className="heatmap-empty">
-                <strong>还没有户型图</strong>
-                <p>导入一张户型图、自己画的平面图或房间照片，然后标定比例、点击采点。</p>
+                <strong>{t('还没有户型图')}</strong>
+                <p>{t('导入一张户型图、自己画的平面图或房间照片，然后标定比例、点击采点。')}</p>
                 <button
                   type="button"
                   className="btn btn--primary"
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  导入户型图
+                  {t('导入户型图')}
                 </button>
               </div>
             )}
@@ -975,22 +976,22 @@ export default function HeatmapView() {
         <aside className="heatmap__side">
           <section className="panel">
             <div className="panel__head">
-              <div className="panel__title">联动链路实测</div>
+              <div className="panel__title">{t('联动链路实测')}</div>
               <span className={`chip${linked ? ' chip--ok' : ''}`}>
                 <span className="chip__dot" />
-                {linked ? '已联动' : '未联动'}
+                {linked ? t('已联动') : t('未联动')}
               </span>
             </div>
             <div className="panel__body heatmap-link">
               <p className="heatmap-link__hint">
-                在另一台设备打开「链路实测」并用简单模式启动服务端，把显示的 6 位连接码填到这里；之后每个采点会自动测一次上下行带宽。
+                {t('在另一台设备打开「链路实测」并用简单模式启动服务端，把显示的 6 位连接码填到这里；之后每个采点会自动测一次上下行带宽。')}
               </p>
               <div className="heatmap-link__row">
                 <input
                   className="toolbox-input"
                   inputMode="numeric"
                   maxLength={6}
-                  placeholder="对端连接码（6 位数字）"
+                  placeholder={t('对端连接码（6 位数字）')}
                   value={link.code}
                   onChange={(event) => {
                     setLink((previous) => ({
@@ -1006,17 +1007,17 @@ export default function HeatmapView() {
                   onClick={() => void linkNow()}
                   disabled={linkBusy}
                 >
-                  {linkBusy ? '查找中…' : '联动'}
+                  {linkBusy ? t('查找中…') : t('联动')}
                 </button>
               </div>
               {linked && (
                 <div className="heatmap-link__target">
-                  对端 {link.host}:{link.port}
+                  {t('对端 {0}:{1}', link.host ?? '', link.port ?? '')}
                 </div>
               )}
               {linkError && <div className="heatmap-link__error">{linkError}</div>}
               <div className="heatmap-link__row">
-                <span className="heatmap-link__label">方向</span>
+                <span className="heatmap-link__label">{t('方向')}</span>
                 <div className="heatmap-segmented">
                   {DIRECTIONS.map((item) => (
                     <button
@@ -1031,13 +1032,13 @@ export default function HeatmapView() {
                         setLink((previous) => ({ ...previous, direction: item.value }))
                       }
                     >
-                      {item.label}
+                      {t(item.label)}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="heatmap-link__row">
-                <span className="heatmap-link__label">每方向时长</span>
+                <span className="heatmap-link__label">{t('每方向时长')}</span>
                 <input
                   className="toolbox-input toolbox-input--sm"
                   type="number"
@@ -1053,7 +1054,7 @@ export default function HeatmapView() {
                     }))
                   }
                 />
-                <span className="heatmap-link__unit">秒</span>
+                <span className="heatmap-link__unit">{t('秒')}</span>
               </div>
               <div className="heatmap-link__actions">
                 <button
@@ -1062,11 +1063,11 @@ export default function HeatmapView() {
                   onClick={() => void fillMissingBandwidth()}
                   disabled={!linked || !project || project.points.length === 0 || batchRunning}
                 >
-                  {batchRunning ? '补测中…' : '补测缺失带宽'}
+                  {batchRunning ? t('补测中…') : t('补测缺失带宽')}
                 </button>
                 {batchRunning && (
                   <button type="button" className="btn btn--danger btn--sm" onClick={cancelBatch}>
-                    取消
+                    {t('取消')}
                   </button>
                 )}
               </div>
@@ -1080,18 +1081,18 @@ export default function HeatmapView() {
 
           <section className="panel heatmap-points">
             <div className="panel__head">
-              <div className="panel__title">测量点位</div>
+              <div className="panel__title">{t('测量点位')}</div>
               <span className="overview-lower__count">{project?.points.length ?? 0}</span>
             </div>
             <div className="panel__body">
               {bssids.size > 1 && (
                 <div className="heatmap-link__error">
-                  测量过程中检测到多个 BSSID，可能发生了 AP 漫游，热力图数据会混合不同 AP。
+                  {t('测量过程中检测到多个 BSSID，可能发生了 AP 漫游，热力图数据会混合不同 AP。')}
                 </div>
               )}
               {!project || project.points.length === 0 ? (
                 <p className="heatmap-points__empty">
-                  切换到「添加点位」，在户型图上点击即可采集当前位置的 Wi-Fi 信号。
+                  {t('切换到「添加点位」，在户型图上点击即可采集当前位置的 Wi-Fi 信号。')}
                 </p>
               ) : (
                 <ul className="heatmap-points__list">
@@ -1110,7 +1111,7 @@ export default function HeatmapView() {
                       </div>
                       <div className="heatmap-point__meta">
                         {point.ssid} · {nowLabel(point.measured_at)}
-                        {point.bandwidth_error ? ` · 测速失败：${point.bandwidth_error}` : ''}
+                        {point.bandwidth_error ? t(' · 测速失败：{0}', tb(point.bandwidth_error)) : ''}
                       </div>
                       <div className="heatmap-point__actions">
                         <button
@@ -1122,7 +1123,7 @@ export default function HeatmapView() {
                             void resamplePoint(point.id)
                           }}
                         >
-                          {busyPoint === point.id ? '采样中…' : '重新采样'}
+                          {busyPoint === point.id ? t('采样中…') : t('重新采样')}
                         </button>
                         <button
                           type="button"
@@ -1133,7 +1134,7 @@ export default function HeatmapView() {
                             void runBandwidthForPoint(point.id, link)
                           }}
                         >
-                          测带宽
+                          {t('测带宽')}
                         </button>
                         <button
                           type="button"
@@ -1143,7 +1144,7 @@ export default function HeatmapView() {
                             removePoint(point.id)
                           }}
                         >
-                          删除
+                          {t('删除')}
                         </button>
                       </div>
                     </li>
@@ -1154,10 +1155,10 @@ export default function HeatmapView() {
               {selected && (
                 <div className="heatmap-point-editor">
                   <div className="heatmap-point-editor__title">
-                    点位 #{selectedIndex + 1} 编辑
+                    {t('点位 #{0} 编辑', selectedIndex + 1)}
                   </div>
                   <label className="heatmap-point-editor__row">
-                    <span>信号（dBm）</span>
+                    <span>{t('信号（dBm）')}</span>
                     <input
                       className="toolbox-input toolbox-input--sm"
                       type="number"

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from '../lib/i18n'
 
 /**
  * 数字滚动：分数变化时用 rAF 平滑过渡，避免生硬跳变。
@@ -63,7 +64,7 @@ export default function ScoreRing({
       </svg>
       <div className="ring__inner">
         <span className="ring__score">{Math.round(display)}</span>
-        <span className="ring__label">综合评分</span>
+        <span className="ring__label">{t('综合评分')}</span>
       </div>
     </div>
   )

@@ -1,4 +1,11 @@
+import type { LanguagePref } from './i18n'
+import type { Theme } from './theme'
+
 export interface AppSettings {
+  /** 界面语言：auto 跟随系统 */
+  language: LanguagePref
+  /** 主题：dark 深色 / light 钢琴白 */
+  theme: Theme
   /** 链路采样频率（毫秒） */
   refreshMs: number
   /** DNS 基准测试轮数 */
@@ -33,6 +40,8 @@ export const DNS_CATALOG: DnsCatalogEntry[] = [
 ]
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  language: 'auto',
+  theme: 'dark',
   refreshMs: 1000,
   dnsRounds: 5,
   dnsCandidates: DNS_CATALOG.filter((d) => d.group === '国内').map((d) => d.ip),
@@ -45,6 +54,8 @@ const STORAGE_KEY = 'netvoro.settings.v1'
 export function clampSettings(input: Partial<AppSettings>): AppSettings {
   const merged = { ...DEFAULT_SETTINGS, ...input }
   return {
+    language: merged.language === 'zh' || merged.language === 'en' ? merged.language : 'auto',
+    theme: merged.theme === 'light' ? 'light' : 'dark',
     refreshMs: Math.min(5000, Math.max(500, Math.round(merged.refreshMs / 500) * 500)),
     dnsRounds: Math.min(9, Math.max(3, merged.dnsRounds | 0)),
     dnsCandidates:
