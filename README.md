@@ -40,7 +40,7 @@
 |------|------|----------|
 | Windows 便携版 | [`NETVORO.exe`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO.exe) | 免安装，双击运行；Windows 10/11 x64，需系统 WebView2 |
 | Windows 安装包 | [`NETVORO-Windows-x64-setup.exe`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO-Windows-x64-setup.exe) | NSIS 安装包，缺失 WebView2 时自动引导安装 |
-| Android 版 | [`NETVORO-Android-arm64.apk`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.0/NETVORO-Android-arm64.apk) | Android 7.0+，arm64-v8a；调试证书签名，适合侧载测试。暂无 v0.1.1 构建，仍为 v0.1.0 包 |
+| Android 版 | [`NETVORO-Android-arm64.apk`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO-Android-arm64.apk) | Android 7.0+，arm64-v8a；调试证书签名，适合侧载测试 |
 
 **系统兼容性**
 
