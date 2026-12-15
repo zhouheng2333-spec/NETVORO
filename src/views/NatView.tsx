@@ -58,20 +58,66 @@ const TYPE_HINT: Record<string, string> = {
   UNKNOWN: '无法确定',
 }
 
-/// 过滤行为结论 → 文案（后端 filter_state）
-const FILTER_LABEL: Record<string, string> = {
-  full_cone: '任意地址可回连',
-  restricted: '仅换端口可回连',
-  port_restricted: '换 IP/端口均无回包',
-  unsupported: '服务端未实现该属性',
-  skipped: '未执行过滤测试',
+/// 映射行为（RFC 5780 §4.3）→ 文案
+const MAPPING_LABEL: Record<string, string> = {
+  endpoint_independent: '任意目标同一映射',
+  address_dependent: '随目标地址变化',
+  address_and_port_dependent: '随目标 IP:端口变化',
   unknown: '未获得有效结论',
 }
 
-function filterStateTone(state: string | null | undefined): string {
-  if (state === 'full_cone') return 'ok'
-  if (state === 'restricted' || state === 'port_restricted') return 'warn'
+function mappingTone(behavior: string | null | undefined): string {
+  if (behavior === 'endpoint_independent') return 'ok'
+  if (behavior === 'address_dependent') return 'warn'
+  if (behavior === 'address_and_port_dependent') return 'fail'
   return 'skip'
+}
+
+function mappingHint(behavior: string | null | undefined): string {
+  if (behavior === 'endpoint_independent') return t('换目标地址后映射不变，可被任意目标复用')
+  if (behavior === 'address_dependent') return t('换目标地址后映射改变，仅同一目标地址可复用')
+  if (behavior === 'address_and_port_dependent') return t('目标 IP 或端口变化都会换成新的映射端口')
+  return t('未取得备用地址的映射结果，无法判断映射行为')
+}
+
+/// 过滤行为（RFC 5780 §4.4 CHANGE-REQUEST）→ 文案
+const FILTERING_LABEL: Record<string, string> = {
+  endpoint_independent: '任意地址可回包',
+  address_dependent: '仅已通信地址可回包',
+  address_and_port_dependent: '仅已通信 IP:端口可回包',
+  unknown: '未完成 CHANGE-REQUEST 测试',
+}
+
+function filteringTone(behavior: string | null | undefined): string {
+  if (behavior === 'endpoint_independent') return 'ok'
+  if (behavior === 'address_dependent' || behavior === 'address_and_port_dependent') return 'warn'
+  return 'skip'
+}
+
+function filteringHint(behavior: string | null | undefined, rfc5780: boolean): string {
+  if (behavior === 'endpoint_independent') return t('任意外部地址都可向映射端口发包')
+  if (behavior === 'address_dependent') return t('仅本机先发过包的地址可以回包')
+  if (behavior === 'address_and_port_dependent') return t('仅本机先发过包的 IP:端口可以回包')
+  return rfc5780 ? t('无 CHANGE-REQUEST 证据') : t('候选服务器均未实现 CHANGE-REQUEST')
+}
+
+/// 结论可信度 → 文案与色调（low 时说明未完成 RFC 5780 交叉验证）
+const CONFIDENCE_LABEL: Record<string, string> = {
+  high: '高',
+  medium: '中等',
+  low: '低',
+}
+
+function confidenceTone(confidence: string | null | undefined): string {
+  if (confidence === 'high') return 'ok'
+  if (confidence === 'medium') return 'warn'
+  return 'skip'
+}
+
+function confidenceBadge(confidence: string | null | undefined): string {
+  if (confidence === 'high') return 'ok'
+  if (confidence === 'medium') return 'warn'
+  return 'muted'
 }
 
 export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
@@ -124,8 +170,9 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
   const tests = report?.tests ?? progress?.tests ?? []
   const completed = report?.tests.length ?? progress?.completed ?? 0
 
-  const total = progress?.total ?? 6
-  const percent = report ? 100 : running ? Math.max(4, (completed / total) * 100) : 0
+  // 进度分母完全取自后端（动态值），无进度时退回报告的测试项数，不再写死
+  const total = progress?.total ?? report?.tests.length ?? 0
+  const percent = report ? 100 : running && total > 0 ? Math.max(4, (completed / total) * 100) : 0
   const publicAddr = report?.public_ip
     ? `${report.public_ip}${report.public_port ? `:${report.public_port}` : ''}`
     : null
@@ -133,10 +180,9 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
     ? `${report.local_ip}${report.local_port ? `:${report.local_port}` : ''}`
     : null
 
-  // 判定依据：服务器数量决定「映射一致性」能否交叉验证
+  // 判定依据：只有真的完成了第二台服务器的探测，映射一致性才有意义
   const serverCount = report?.server_count ?? 0
-  const crossChecked = serverCount >= 2
-  const filterState = report?.filter_state ?? 'unknown'
+  const crossChecked = serverCount >= 2 && Boolean(report?.consistency_checked)
 
   return (
     <div className="nat-view">
@@ -201,6 +247,12 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
                 <span className={`badge${report.mapping_consistent ? ' badge--ok' : ' badge--warn'}`}>
                   {t('映射')}{report.mapping_consistent ? t('一致') : t('随目标变化')}
                 </span>
+                <span className={`badge${report.rfc5780 ? ' badge--ok' : ' badge--muted'}`}>
+                  RFC 5780 {report.rfc5780 ? t('已完成') : t('未完成')}
+                </span>
+                <span className={`badge badge--${confidenceBadge(report.confidence)}`}>
+                  {t('置信度')} {t(CONFIDENCE_LABEL[report.confidence] ?? '未知')}
+                </span>
                 <span className="badge badge--muted">{t('{0} 台服务器', serverCount || 1)}</span>
                 {report.local_private && <span className="badge badge--muted">{t('私有出口')}</span>}
               </div>
@@ -255,6 +307,22 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
             )}
             <div className="nat-basis">
               <div className="nat-basis__item">
+                <div className="nat-basis__label">{t('映射行为')}</div>
+                <div className={`nat-basis__value nat-basis__value--${mappingTone(report.mapping_behavior)}`}>
+                  {t(MAPPING_LABEL[report.mapping_behavior] ?? '未获得有效结论')}
+                </div>
+                <div className="nat-basis__hint">{mappingHint(report.mapping_behavior)}</div>
+              </div>
+              <div className="nat-basis__item">
+                <div className="nat-basis__label">{t('过滤行为')}</div>
+                <div className={`nat-basis__value nat-basis__value--${filteringTone(report.filtering_behavior)}`}>
+                  {t(FILTERING_LABEL[report.filtering_behavior] ?? '未获得有效结论')}
+                </div>
+                <div className="nat-basis__hint">
+                  {filteringHint(report.filtering_behavior, report.rfc5780)}
+                </div>
+              </div>
+              <div className="nat-basis__item">
                 <div className="nat-basis__label">{t('映射一致性')}</div>
                 <div
                   className={`nat-basis__value nat-basis__value--${
@@ -268,31 +336,20 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
                     ? (report.mapping_consistent
                         ? t('{0} 台服务器返回同一映射', serverCount)
                         : t('{0} 台服务器返回不同映射', serverCount))
-                    : t('可用服务器不足 2 台，无法比对映射')}
+                    : serverCount >= 2
+                      ? t('第二台服务器无响应，本次未完成交叉验证')
+                      : t('可用服务器不足 2 台，无法比对映射')}
                 </div>
               </div>
               <div className="nat-basis__item">
-                <div className="nat-basis__label">{t('端口保持')}</div>
-                <div
-                  className={`nat-basis__value nat-basis__value--${report.port_preserved ? 'ok' : 'warn'}`}
-                >
-                  {report.port_preserved ? t('保持') : t('已转换')}
+                <div className="nat-basis__label">{t('置信度')}</div>
+                <div className={`nat-basis__value nat-basis__value--${confidenceTone(report.confidence)}`}>
+                  {t(CONFIDENCE_LABEL[report.confidence] ?? '未知')}
                 </div>
                 <div className="nat-basis__hint">
-                  {report.local_port ?? '?'} → {report.public_port ?? '?'}
-                </div>
-              </div>
-              <div className="nat-basis__item">
-                <div className="nat-basis__label">{t('过滤行为')}</div>
-                <div className={`nat-basis__value nat-basis__value--${filterStateTone(filterState)}`}>
-                  {t(FILTER_LABEL[filterState] ?? '未获得有效结论')}
-                </div>
-                <div className="nat-basis__hint">
-                  {report.filter_supported === false
-                    ? t('候选服务器均未实现 CHANGE-REQUEST')
-                    : report.filter_supported
-                      ? t('已由支持该属性的服务器验证')
-                      : t('无 CHANGE-REQUEST 证据')}
+                  {report.rfc5780
+                    ? t('已完成 RFC 5780 备用地址交叉验证')
+                    : t('未完成 RFC 5780 交叉验证，结论按现有证据推断')}
                 </div>
               </div>
             </div>
@@ -333,8 +390,7 @@ export default function NatView({ adapterId, adapterName, onNavigate }: Props) {
             <div className="empty">
               <div className="empty__title">{t('尚未检测')}</div>
               <div className="empty__hint">
-                {t('将依次测试：UDP 出站、STUN 服务器可达、映射地址、多服务器映射一致性、CHANGE-REQUEST')}
-                {t('过滤行为。')}
+                {t('将依次检测 STUN 映射地址、备用地址映射行为（RFC 5780）与 CHANGE-REQUEST 过滤行为。')}
               </div>
             </div>
           ) : (

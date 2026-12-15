@@ -213,6 +213,7 @@ export interface NatReport {
   /// OPEN / FULL_CONE / RESTRICTED / PORT_RESTRICTED / SYMMETRIC / BLOCKED / UNKNOWN
   nat_type: string
   type_label: string
+  /// ok / warn / error
   severity: 'ok' | 'warn' | 'error' | string
   detail: string
   suggestion: string
@@ -223,7 +224,22 @@ export interface NatReport {
   local_ip: string | null
   local_port: number | null
   cgnat: boolean
+  /// 本机出口是否为 RFC1918 私有地址（与 CGNAT 分开标注）
+  local_private: boolean | null
+  /// RFC 5780 §4.3 映射行为：endpoint_independent / address_dependent / address_and_port_dependent / unknown
+  mapping_behavior: string
+  /// RFC 5780 §4.4 过滤行为（CHANGE-REQUEST）：endpoint_independent / address_dependent / address_and_port_dependent / unknown
+  filtering_behavior: string
+  /// 结论可信度：high / medium / low
+  confidence: 'high' | 'medium' | 'low' | string
+  /// 是否完成 RFC 5780 备用地址（OTHER-ADDRESS）交叉验证
+  rfc5780: boolean
+  /// 成功返回映射的 STUN 服务器数量；少于 2 台时无法交叉验证映射行为
+  server_count: number | null
+  /// 多服务器返回的公网 IP:端口是否完全一致
   mapping_consistent: boolean
+  /// 是否真的完成了第二台服务器的映射交叉验证（false 时 mapping_consistent 无参考意义）
+  consistency_checked: boolean
   port_preserved: boolean
   duration_ms: number
   ts_ms: number
@@ -659,17 +675,7 @@ export function lanScanTarget(src: { total: number; planned?: number }): number 
   return src.planned ?? src.total
 }
 // --- [D] NAT 检测 ---
-// 通过 interface 合并补齐 [D] 新增的判定依据字段（旧后端不返回时按可选处理，前端自行兜底）
-export interface NatReport {
-  /** 成功返回映射的 STUN 服务器数量；少于 2 台时类型判定会降级为 UNKNOWN */
-  server_count?: number | null
-  /** 过滤行为结论：full_cone / restricted / port_restricted / unsupported / skipped / unknown */
-  filter_state?: string | null
-  /** 是否有服务器真正实现了 CHANGE-REQUEST（null 表示无法确认） */
-  filter_supported?: boolean | null
-  /** 本机出口是否为 RFC1918 私有地址（与 CGNAT 分开标注） */
-  local_private?: boolean | null
-}
+// NatReport 已按后端新契约整体定义（见文件上部），此处不再做 interface 合并。
 // --- [E] 测速 ---
 /**
  * 带节点锁定的测速调用：`nodeId` 为 speedtest.cn 节点 id（来自 SpeedReport.candidates）。

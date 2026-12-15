@@ -235,6 +235,26 @@ export function formatMbps(value: number | null | undefined): string {
   return `${value >= 100 ? value.toFixed(0) : value.toFixed(1)} Mbps`
 }
 
+/** 紧凑带宽数值（画布标签用，不带单位）：≥100 取整，其余保留一位小数 */
+export function compactMbps(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '—'
+  return value >= 100 ? value.toFixed(0) : value.toFixed(1)
+}
+
+/**
+ * 点位带宽标签（画布与导出共用）：`↑328 ↓365`。
+ * 只有一个方向有值时只显示该方向；两个方向都缺失返回 null（不绘制标签）。
+ */
+export function pointBandwidthLabel(point: HeatmapPoint): string | null {
+  const hasUp = point.upload_mbps != null && Number.isFinite(point.upload_mbps)
+  const hasDown = point.download_mbps != null && Number.isFinite(point.download_mbps)
+  if (!hasUp && !hasDown) return null
+  const parts: string[] = []
+  if (hasUp) parts.push(`↑${compactMbps(point.upload_mbps)}`)
+  if (hasDown) parts.push(`↓${compactMbps(point.download_mbps)}`)
+  return parts.join(' ')
+}
+
 const EXPORT_LAYER_TITLES: Record<HeatmapLayer, string> = {
   rssi: '信号强度 (dBm)',
   upload: '上传带宽 (Mbps)',
@@ -397,6 +417,100 @@ function drawExportScaleBar(
   context.restore()
 }
 
+function roundedRectPath(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+): void {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2))
+  context.beginPath()
+  context.moveTo(x + r, y)
+  context.arcTo(x + width, y, x + width, y + height, r)
+  context.arcTo(x + width, y + height, x, y + height, r)
+  context.arcTo(x, y + height, x, y, r)
+  context.arcTo(x, y, x + width, y, r)
+  context.closePath()
+}
+
+/**
+ * 在点位圆点右侧绘制带宽药丸标签（`↑328 ↓365 Mbps`）。
+ * 右侧放不下时翻到圆点左侧，靠边时夹回画布内。
+ */
+function drawExportBandwidthLabel(
+  context: CanvasRenderingContext2D,
+  project: HeatmapProject,
+  point: HeatmapPoint,
+  px: number,
+  py: number,
+  radius: number,
+  scale: number,
+): void {
+  const label = pointBandwidthLabel(point)
+  if (!label) return
+  const size = Math.max(9, Math.min(14, 10 * scale))
+  const unitSize = Math.max(8, size * 0.82)
+  const padX = Math.max(3, Math.min(5, 4 * scale))
+  const padY = Math.max(2, Math.min(5, 3 * scale))
+  const gap = radius + 6 * scale
+  const margin = Math.max(1, 2 * scale)
+  const unit = ' Mbps'
+  const canvasWidth = project.image_width
+  const canvasHeight = project.image_height
+
+  context.save()
+  context.textBaseline = 'middle'
+  context.font = `600 ${size}px "Microsoft YaHei UI", sans-serif`
+  const valueWidth = context.measureText(label).width
+  context.font = `500 ${unitSize}px "Microsoft YaHei UI", sans-serif`
+  const unitWidth = context.measureText(unit).width
+  const boxWidth = valueWidth + unitWidth + padX * 2
+  const boxHeight = size + padY * 2
+
+  const fitsRight = px + gap + boxWidth + margin <= canvasWidth
+  const boxX = clamp(
+    fitsRight ? px + gap : px - gap - boxWidth,
+    margin,
+    Math.max(margin, canvasWidth - margin - boxWidth),
+  )
+  const boxY = clamp(
+    py - boxHeight / 2,
+    margin,
+    Math.max(margin, canvasHeight - margin - boxHeight),
+  )
+  const centerY = boxY + boxHeight / 2
+
+  roundedRectPath(context, boxX, boxY, boxWidth, boxHeight, Math.max(4, Math.min(6, 5 * scale)))
+  context.fillStyle = 'rgba(6, 12, 20, 0.72)'
+  context.fill()
+  context.strokeStyle = 'rgba(180, 210, 245, 0.28)'
+  context.lineWidth = Math.max(1, scale)
+  context.stroke()
+
+  context.fillStyle = '#ffffff'
+  context.font = `600 ${size}px "Microsoft YaHei UI", sans-serif`
+  if (fitsRight) {
+    context.textAlign = 'left'
+    const valueX = boxX + padX
+    context.fillText(label, valueX, centerY)
+    context.fillStyle = 'rgba(176, 196, 220, 0.92)'
+    context.font = `500 ${unitSize}px "Microsoft YaHei UI", sans-serif`
+    context.fillText(unit, valueX + valueWidth, centerY)
+  } else {
+    context.textAlign = 'right'
+    const unitRight = boxX + boxWidth - padX
+    context.fillStyle = 'rgba(176, 196, 220, 0.92)'
+    context.font = `500 ${unitSize}px "Microsoft YaHei UI", sans-serif`
+    context.fillText(unit, unitRight, centerY)
+    context.fillStyle = '#ffffff'
+    context.font = `600 ${size}px "Microsoft YaHei UI", sans-serif`
+    context.fillText(label, unitRight - unitWidth, centerY)
+  }
+  context.restore()
+}
+
 function drawExportPoints(
   context: CanvasRenderingContext2D,
   project: HeatmapProject,
@@ -430,6 +544,7 @@ function drawExportPoints(
     context.fillStyle = 'rgba(255, 255, 255, 0.82)'
     context.fillText(`#${index + 1}`, px, py + radius + 3 * scale)
     context.restore()
+    drawExportBandwidthLabel(context, project, point, px, py, radius, scale)
   })
 }
 

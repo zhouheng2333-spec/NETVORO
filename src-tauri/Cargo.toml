@@ -1,6 +1,6 @@
 [package]
 name = "netvoro"
-version = "0.1.0"
+version = "0.1.1"
 description = "NETVORO 网络诊疗台"
 authors = ["NETVORO"]
 edition = "2021"

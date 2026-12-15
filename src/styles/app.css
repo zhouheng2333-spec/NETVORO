@@ -4116,7 +4116,7 @@ html[data-maximized='true'] .app-shell {
 /* 判定依据：类型下方的三项结论卡片 */
 .nat-basis {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 10px;
   margin-top: 14px;
 }
@@ -4168,7 +4168,10 @@ html[data-maximized='true'] .app-shell {
   color: var(--text-4);
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  /* 允许换行到两行再截断，避免英文或窄栏下一行就被省略 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* CGNAT 独立提示条：与 detail 文案分离，避免信息被折叠 */
@@ -6018,6 +6021,116 @@ html[data-maximized='true'] .app-shell {
 
 :root[data-theme='light'] .bg-layer::after {
   opacity: 0.32;
+}
+
+/* ---------- 钢琴白主题：按钮「渐变果冻」质感统一 ---------- */
+:root[data-theme='light'] .btn {
+  border-radius: 12px;
+  border-color: rgba(28, 33, 46, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(243, 245, 250, 0.88));
+  color: var(--text-1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 2px rgba(22, 30, 48, 0.05);
+}
+
+:root[data-theme='light'] .btn:hover:not(:disabled) {
+  border-color: rgba(28, 33, 46, 0.16);
+  background: linear-gradient(180deg, #ffffff, rgba(247, 249, 252, 0.96));
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 8px 18px -12px rgba(22, 30, 48, 0.28);
+}
+
+:root[data-theme='light'] .btn--primary {
+  color: #14586f;
+  font-weight: 650;
+  border-color: rgba(255, 255, 255, 0.72);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(118deg, #d3e7ef 0%, #d8e2f2 52%, #d5d8f1 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(96, 132, 172, 0.14),
+    0 10px 24px -14px rgba(56, 140, 190, 0.55);
+}
+
+:root[data-theme='light'] .btn--primary:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.86);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(118deg, #e0f1f7 0%, #e3ecf9 52%, #e3e6f8 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(96, 132, 172, 0.16),
+    0 14px 30px -14px rgba(56, 140, 190, 0.7);
+}
+
+:root[data-theme='light'] .btn--primary:active:not(:disabled) {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(118deg, #cfe3ee 0%, #d4dff0 52%, #d1d5ee 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(74, 112, 152, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 4px 12px -12px rgba(56, 140, 190, 0.5);
+}
+
+:root[data-theme='light'] .btn--primary .btn__spin {
+  border-color: rgba(20, 88, 111, 0.22);
+  border-top-color: #14586f;
+}
+
+:root[data-theme='light'] .btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-2);
+  box-shadow: none;
+}
+
+:root[data-theme='light'] .btn--ghost:hover:not(:disabled) {
+  border-color: rgba(28, 33, 46, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(243, 245, 250, 0.86));
+  color: var(--text-1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 16px -14px rgba(22, 30, 48, 0.28);
+}
+
+:root[data-theme='light'] .btn--danger {
+  color: #9d1230;
+  border-color: rgba(196, 28, 51, 0.18);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 52%),
+    linear-gradient(150deg, #fdeff1, #fbe1e7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 20px -16px rgba(196, 28, 51, 0.55);
+}
+
+:root[data-theme='light'] .btn--danger:hover:not(:disabled) {
+  border-color: rgba(196, 28, 51, 0.28);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 52%),
+    linear-gradient(150deg, #fff5f6, #fcd9e0);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 10px 24px -16px rgba(196, 28, 51, 0.62);
+}
+
+/* 小尺寸按钮沿用更紧的圆角，避免在胶囊容器里显胖 */
+:root[data-theme='light'] .btn--sm {
+  border-radius: 8px;
+}
+
+:root[data-theme='light'] .heatmap-segmented__btn.is-active {
+  color: #14586f;
+  font-weight: 600;
+  background: linear-gradient(118deg, #d3e7ef 0%, #d5d8f1 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+    0 6px 14px -10px rgba(56, 140, 190, 0.5);
 }
 
 /* ---------- 设置页：主题色板预览 ---------- */

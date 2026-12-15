@@ -1,23 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent } from 'react'
-import {
-  api,
-  toAppError,
-  type LinkTestDirection,
-  type LinkTestProgress,
-  type WifiSignal,
-} from '../lib/ipc'
+import { api, toAppError, type LinkTestProgress, type WifiSignal } from '../lib/ipc'
 import {
   DEFAULT_LINK,
   bandwidthColor,
   bandwidthDomain,
   buildHeatmapRaster,
   clamp,
+  compactMbps,
   downscaleImage,
   formatDbm,
-  formatMbps,
   layerValue,
   makeId,
   median,
+  pointBandwidthLabel,
   renderHeatmapPng,
   rssiColor,
   type HeatmapLayer,
@@ -45,12 +40,6 @@ const LAYER_LABELS: Record<HeatmapLayer, string> = {
   none: '关闭热力图',
 }
 
-const DIRECTIONS: Array<{ value: LinkTestDirection; label: string }> = [
-  { value: 'upload', label: '上传' },
-  { value: 'download', label: '下载' },
-  { value: 'bidirectional', label: '双向' },
-]
-
 const RSSI_GRADIENT =
   'linear-gradient(90deg, #ef4444 0%, #f97316 25%, #fbbf24 50%, #a3e635 75%, #22c55e 100%)'
 
@@ -68,6 +57,83 @@ function exportFileName(): string {
   return `netvoro-heatmap-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(
     now.getDate(),
   )}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+}
+
+/** 点位带宽文字：与画布标签一致的紧凑格式，缺失方向用 — 占位（列表用） */
+function pointMbps(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '—'
+  return `${compactMbps(value)} Mbps`
+}
+
+const BW_LABEL_FONT_SIZE = 9.5
+const BW_LABEL_FONT = `600 ${BW_LABEL_FONT_SIZE}px "Microsoft YaHei UI", sans-serif`
+const BW_LABEL_PAD_X = 5
+const BW_LABEL_PAD_Y = 2.5
+const BW_LABEL_RADIUS = 4
+const BW_LABEL_GAP = 6
+const BW_LABEL_MARGIN = 2
+
+function roundRectPath(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+): void {
+  const r = Math.min(radius, width / 2, height / 2)
+  context.beginPath()
+  context.moveTo(x + r, y)
+  context.arcTo(x + width, y, x + width, y + height, r)
+  context.arcTo(x + width, y + height, x, y + height, r)
+  context.arcTo(x, y + height, x, y, r)
+  context.arcTo(x, y, x + width, y, r)
+  context.closePath()
+}
+
+/**
+ * 在点位右侧绘制带宽药丸标签（与圆点垂直居中）。
+ * 右侧空间不足时翻到左侧；靠近上下/左右边缘时夹回画布内，避免溢出或压住其他点位文字。
+ */
+function drawBandwidthPill(
+  context: CanvasRenderingContext2D,
+  text: string,
+  centerX: number,
+  centerY: number,
+  pointRadius: number,
+  canvasWidth: number,
+  canvasHeight: number,
+): void {
+  context.save()
+  context.font = BW_LABEL_FONT
+  context.textBaseline = 'middle'
+  const boxWidth = context.measureText(text).width + BW_LABEL_PAD_X * 2
+  const boxHeight = BW_LABEL_FONT_SIZE + BW_LABEL_PAD_Y * 2
+  const gap = pointRadius + BW_LABEL_GAP
+  const roomRight = centerX + gap + boxWidth <= canvasWidth - BW_LABEL_MARGIN
+  const roomLeft = centerX - gap - boxWidth >= BW_LABEL_MARGIN
+  const onRight = roomRight || !roomLeft
+  const boxX = clamp(
+    onRight ? centerX + gap : centerX - gap - boxWidth,
+    BW_LABEL_MARGIN,
+    Math.max(BW_LABEL_MARGIN, canvasWidth - boxWidth - BW_LABEL_MARGIN),
+  )
+  const boxY = clamp(
+    centerY - boxHeight / 2,
+    BW_LABEL_MARGIN,
+    Math.max(BW_LABEL_MARGIN, canvasHeight - boxHeight - BW_LABEL_MARGIN),
+  )
+  roundRectPath(context, boxX, boxY, boxWidth, boxHeight, BW_LABEL_RADIUS)
+  context.fillStyle = 'rgba(6, 12, 20, 0.72)'
+  context.fill()
+  context.fillStyle = '#ffffff'
+  context.textAlign = onRight ? 'left' : 'right'
+  context.fillText(
+    text,
+    onRight ? boxX + BW_LABEL_PAD_X : boxX + boxWidth - BW_LABEL_PAD_X,
+    boxY + boxHeight / 2,
+  )
+  context.restore()
 }
 
 export default function HeatmapView() {
@@ -129,9 +195,10 @@ export default function HeatmapView() {
             setProject({
               ...parsed,
               points: Array.isArray(parsed.points) ? parsed.points : [],
-              link: { ...DEFAULT_LINK, ...(parsed.link ?? {}) },
+              // 联动测速固定双向，兼容旧工程里保存的单向设置
+              link: { ...DEFAULT_LINK, ...(parsed.link ?? {}), direction: 'bidirectional' },
             })
-            setLink({ ...DEFAULT_LINK, ...(parsed.link ?? {}) })
+            setLink({ ...DEFAULT_LINK, ...(parsed.link ?? {}), direction: 'bidirectional' })
           }
         } catch {
           /* 损坏的工程直接忽略 */
@@ -150,7 +217,9 @@ export default function HeatmapView() {
   useEffect(() => {
     if (!loaded || !project) return
     const timer = window.setTimeout(() => {
-      void api.heatmapSave(JSON.stringify({ ...project, link })).catch(() => undefined)
+      void api
+        .heatmapSave(JSON.stringify({ ...project, link: { ...link, direction: 'bidirectional' } }))
+        .catch(() => undefined)
     }, 900)
     return () => window.clearTimeout(timer)
   }, [project, link, loaded])
@@ -335,9 +404,10 @@ export default function HeatmapView() {
       const px = point.x * cssWidth
       const py = point.y * cssHeight
       const [r, g, b] = rssiColor(point.rssi)
+      const radius = point.id === selectedId ? 8 : 6
       context.save()
       context.beginPath()
-      context.arc(px, py, point.id === selectedId ? 8 : 6, 0, Math.PI * 2)
+      context.arc(px, py, radius, 0, Math.PI * 2)
       context.fillStyle = `rgb(${r}, ${g}, ${b})`
       context.fill()
       context.lineWidth = point.id === selectedId ? 2.5 : 1.5
@@ -351,6 +421,11 @@ export default function HeatmapView() {
       context.font = '9px sans-serif'
       context.fillText(`#${index + 1}`, px, py + 19)
       context.restore()
+      // 上下行带宽标签：与圆点垂直居中，避开上方的 RSSI 与下方的 #编号
+      const bandwidthLabel = pointBandwidthLabel(point)
+      if (bandwidthLabel) {
+        drawBandwidthPill(context, bandwidthLabel, px, py, radius, cssWidth, cssHeight)
+      }
     })
 
     // 标定：第一次点击先画出蓝色起点，第二次点击再连成虚线并标出终点
@@ -463,7 +538,7 @@ export default function HeatmapView() {
           settings.host,
           settings.port,
           Math.round(settings.seconds * 1000),
-          settings.direction,
+          'bidirectional',
         )
         updatePoint(pointId, {
           upload_mbps: report.upload_mbps,
@@ -741,7 +816,7 @@ export default function HeatmapView() {
           image_height: 0,
           px_per_meter: null,
           points: [],
-          link,
+          link: { ...link, direction: 'bidirectional' },
         }),
       )
       .catch(() => undefined)
@@ -1017,27 +1092,6 @@ export default function HeatmapView() {
               )}
               {linkError && <div className="heatmap-link__error">{linkError}</div>}
               <div className="heatmap-link__row">
-                <span className="heatmap-link__label">{t('方向')}</span>
-                <div className="heatmap-segmented">
-                  {DIRECTIONS.map((item) => (
-                    <button
-                      key={item.value}
-                      type="button"
-                      className={`heatmap-segmented__btn${
-                        link.direction === item.value ? ' is-active' : ''
-                      }`}
-                      aria-pressed={link.direction === item.value}
-                      disabled={busyPoint != null || batchRunning}
-                      onClick={() =>
-                        setLink((previous) => ({ ...previous, direction: item.value }))
-                      }
-                    >
-                      {t(item.label)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="heatmap-link__row">
                 <span className="heatmap-link__label">{t('每方向时长')}</span>
                 <input
                   className="toolbox-input toolbox-input--sm"
@@ -1106,7 +1160,7 @@ export default function HeatmapView() {
                         <strong>#{index + 1}</strong>
                         <span>{formatDbm(point.rssi)}</span>
                         <span className="heatmap-point__bw">
-                          ↑ {formatMbps(point.upload_mbps)} / ↓ {formatMbps(point.download_mbps)}
+                          ↑ {pointMbps(point.upload_mbps)} / ↓ {pointMbps(point.download_mbps)}
                         </span>
                       </div>
                       <div className="heatmap-point__meta">

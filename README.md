@@ -34,13 +34,13 @@
 
 ## 下载与安装
 
-前往 [Releases](https://github.com/zhouheng2333-spec/NETVORO/releases) 下载最新版本（当前 `v0.1.0`）：
+前往 [Releases](https://github.com/zhouheng2333-spec/NETVORO/releases) 下载最新版本（当前 `v0.1.1`）：
 
 | 产物 | 文件 | 适用环境 |
 |------|------|----------|
-| Windows 便携版 | [`NETVORO.exe`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.0/NETVORO.exe) | 免安装，双击运行；Windows 10/11 x64，需系统 WebView2 |
-| Windows 安装包 | [`NETVORO-Windows-x64-setup.exe`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.0/NETVORO-Windows-x64-setup.exe) | NSIS 安装包，缺失 WebView2 时自动引导安装 |
-| Android 版 | [`NETVORO-Android-arm64.apk`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.0/NETVORO-Android-arm64.apk) | Android 7.0+，arm64-v8a；调试证书签名，适合侧载测试 |
+| Windows 便携版 | [`NETVORO.exe`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO.exe) | 免安装，双击运行；Windows 10/11 x64，需系统 WebView2 |
+| Windows 安装包 | [`NETVORO-Windows-x64-setup.exe`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO-Windows-x64-setup.exe) | NSIS 安装包，缺失 WebView2 时自动引导安装 |
+| Android 版 | [`NETVORO-Android-arm64.apk`](https://github.com/zhouheng2333-spec/NETVORO/releases/download/v0.1.1/NETVORO-Android-arm64.apk) | Android 7.0+，arm64-v8a；调试证书签名，适合侧载测试 |
 
 **系统兼容性**
 
@@ -57,9 +57,9 @@
 
 - **网络测速**：下载 / 上传 / 延迟与抖动 / 归属地；按延迟自动优选节点，实时吞吐曲线与峰值、平均统计；延迟按 TCP 握手到节点测量。
 - **连通性**：分组探测国内外常用站点与服务（百度、腾讯、淘宝、哔哩哔哩、GitHub、Cloudflare、Google 等），给出每组可达数、平均延迟与评级（优 / 良 / 一般 / 较差）。
-- **NAT 检测**：基于多台 STUN 服务器判定 NAT 类型（全锥形 / 受限 / 端口受限 / 对称 / 阻断），展示公网映射、端口保持、映射一致性、CGNAT 判断与探测明细。
+- **NAT 检测**：按 RFC 5780 分别测量映射行为（Test I/II/III，用 `OTHER-ADDRESS` 备用地址）与过滤行为（CHANGE-REQUEST），再组合判定 NAT 类型（全锥形 / 地址受限 / 端口受限 / 对称 / 阻断），给出映射一致性、置信度、CGNAT 判断与可执行建议。
 - **链路实测**：两台设备在同一局域网通过 6 位连接码互相发现（UDP 广播），用自有协议 `netvoro-tcp/2` 互测真实上传 / 下载带宽、RTT 与抖动，可取消、可改端口，支持高级模式直接填 IP + 端口。
-- **Wi-Fi 热力图**：导入户型图 → 两点标定比例 → 走动采点（SSID / BSSID / RSSI dBm）→ IDW 插值热力覆盖；可联动链路实测为每个点位记录真实上下行带宽；工程自动保存；导出原始分辨率 PNG（Windows 保存至 `图片\NETVORO`，Android 保存至相册 `Pictures/NETVORO`）。
+- **Wi-Fi 热力图**：导入户型图 → 两点标定比例 → 走动采点（SSID / BSSID / RSSI dBm）→ IDW 插值热力覆盖；可联动链路实测为每个点位记录真实上下行带宽，点位旁直接标注上下行数值；工程自动保存；导出原始分辨率 PNG（Windows 保存至 `图片\NETVORO`，Android 保存至相册 `Pictures/NETVORO`）。
 - **设置**：界面语言（跟随系统 / 简体中文 / English，默认跟随系统）、界面主题（深色 / 钢琴白）、刷新频率、测速上下行时长、DNS 候选与测试轮数。
 
 **仅 Windows 桌面端**
